@@ -1,0 +1,7 @@
+target/
+data/
+exports/
+backups/
+.idea/
+*.iml
+*.log
