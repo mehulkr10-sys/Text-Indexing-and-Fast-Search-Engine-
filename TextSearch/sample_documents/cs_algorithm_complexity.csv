@@ -1,0 +1,9 @@
+Algorithm,Structure,Time_Complexity,Space_Complexity,Application
+Inverted Index,HashMap + LinkedList,O(1) avg lookup,O(V + P),Full-text retrieval
+Trie,Prefix Tree,O(L) lookup,O(total chars),Autocomplete & wildcards
+KMP,LPS Array,O(n + m),O(m),Exact phrase matching
+Rabin-Karp,Rolling Hash,O(n + m) avg,O(1),Pattern matching
+Merge Sort,Divide and Conquer,O(n log n),O(n),Stable result ranking
+Quick Sort,In-place Partition,O(n log n) avg,O(log n),Fast result sorting
+Min-Heap,Binary Heap,O(N log K),O(K),Top-K selection
+Levenshtein,Dynamic Programming,O(m * n),O(min(m n)),Fuzzy spelling correction

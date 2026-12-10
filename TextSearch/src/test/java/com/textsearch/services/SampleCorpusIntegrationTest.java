@@ -1,0 +1,71 @@
+package com.textsearch.services;
+
+import com.textsearch.controllers.AppController;
+import com.textsearch.models.AppSettings;
+import com.textsearch.models.SearchMode;
+import com.textsearch.models.SearchQueryOptions;
+import com.textsearch.models.SearchResponse;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class SampleCorpusIntegrationTest {
+
+    @Test
+    void importsAllSampleDocumentsSearchesPersistsAndExportsCsv(@TempDir Path tempDir) throws Exception {
+        Path sampleDir = Path.of("sample_documents");
+        assertTrue(Files.isDirectory(sampleDir));
+
+        Path dbPath = tempDir.resolve("corpus.db");
+        int importedTotal;
+        try (AppController controller = new AppController(dbPath)) {
+            DocumentService.ImportReport report = controller.getDocumentService()
+                    .importPaths(List.of(sampleDir), true);
+            assertTrue(report.importedCount() >= 55, "Expected >= 55 sample docs, got " + report.importedCount());
+            assertEquals(0, report.failedCount(), "Unexpected failures: " + report.errors());
+            importedTotal = report.importedCount();
+
+            // Verify integrity
+            String integrity = controller.getIndexService().validateIntegrity();
+            assertFalse(integrity.startsWith("ISSUES"), integrity);
+
+            // Search across all modes
+            SearchResponse boolResp = controller.getSearchService().executeSearch(
+                    SearchQueryOptions.defaults("(java OR football) AND NOT legacy", SearchMode.BOOLEAN), true);
+            assertTrue(boolResp.totalMatches() >= 2);
+
+            SearchResponse phraseResp = controller.getSearchService().executeSearch(
+                    SearchQueryOptions.defaults("binary search tree", SearchMode.EXACT_PHRASE), true);
+            assertTrue(phraseResp.totalMatches() >= 1);
+
+            // Export CSVs to tempDir
+            Path resultsCsv = ExportService.exportSearchResults("binary search tree",
+                    phraseResp.allHits(), tempDir.resolve("results.csv"));
+            assertTrue(Files.size(resultsCsv) > 50);
+
+            Path histCsv = ExportService.exportSearchHistory(
+                    controller.getSearchService().getHistory(null, null, 50), tempDir.resolve("history.csv"));
+            assertTrue(Files.size(histCsv) > 40);
+
+            Path statsCsv = ExportService.exportIndexStats(
+                    controller.getSearchEngine().getIndex(), tempDir.resolve("index_stats.csv"));
+            assertTrue(Files.size(statsCsv) > 100);
+
+            // Update settings with stemming enabled and rebuild
+            controller.updateSettings(new AppSettings(false, SearchMode.BOOLEAN, 50, 15, true, true, true), true);
+        }
+
+        // Reopen fresh AppController against same SQLite DB and verify persistence
+        try (AppController reopened = new AppController(dbPath)) {
+            assertEquals(importedTotal, reopened.getSearchEngine().getIndex().getDocumentCount());
+            assertFalse(reopened.getSettings().darkTheme());
+            assertTrue(reopened.getSettings().enableStemming());
+            assertEquals(2, reopened.getSearchService().getTotalSearches());
+        }
+    }
+}

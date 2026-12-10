@@ -1,0 +1,6 @@
+Course_Code,Course_Title,Credits,Core_Topic,Semester
+CS201,Data Structures and Algorithms,4,Trees Graphs Sorting,3
+CS301,Operating Systems,4,Scheduling Memory Concurrency,5
+CS302,Database Management Systems,4,SQL Normalization Indexing,5
+CS401,Artificial Intelligence,3,Search ML NLP,7
+CS405,Computer Networks,3,TCP IP Routing Security,6
