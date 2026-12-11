@@ -68,6 +68,7 @@ public class MainFrame extends JFrame {
                 new SidebarNav.NavItem("Settings", "Settings", IconFactory.Kind.SETTINGS, "Ctrl+7"),
                 new SidebarNav.NavItem("About", "About", IconFactory.Kind.ABOUT, "Ctrl+8"),
                 new SidebarNav.NavItem("AI", "AI workspace", IconFactory.Kind.SEARCH, ""),
+                new SidebarNav.NavItem("Study", "Study Assistant", IconFactory.Kind.LIBRARY, ""),
                 new SidebarNav.NavItem("Graph", "Knowledge graph", IconFactory.Kind.INDEX, ""),
                 new SidebarNav.NavItem("Web", "Web search", IconFactory.Kind.SEARCH, "")
         };
@@ -229,6 +230,13 @@ public class MainFrame extends JFrame {
     }
 
     public void navigateTo(String key) {
+        if ("Study".equals(key)) {
+            currentPageKey = key;
+            sidebar.setActive(key);
+            cardLayout.show(pagesPanel, "AI");
+            aiWorkspace.focusStudy();
+            return;
+        }
         this.currentPageKey = key;
         sidebar.setActive(key);
         cardLayout.show(pagesPanel, key);
