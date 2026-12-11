@@ -14,4 +14,5 @@ public interface AIProvider {
     }
     float[] embed(String input) throws IOException, InterruptedException;
     String embeddingModel();
+    default String embeddingRevision() throws IOException, InterruptedException { return embeddingModel(); }
 }

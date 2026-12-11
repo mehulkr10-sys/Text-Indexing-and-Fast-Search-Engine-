@@ -32,7 +32,7 @@ class ProviderTest {
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
             String response = switch (exchange.getRequestURI().getPath()) {
-                case "/api/tags" -> "{\"models\":[{\"name\":\"local\"}]}";
+                case "/api/tags" -> "{\"models\":[{\"name\":\"local\",\"digest\":\"immutable-model-version\"}]}";
                 case "/api/embed" -> "{\"embeddings\":[[0.5,1]]}";
                 case "/api/chat" -> "{\"message\":{\"content\":\"grounded answer\"}}";
                 default -> "{}";
@@ -46,6 +46,7 @@ class ProviderTest {
             var provider = new HttpAIProvider(HttpAIProvider.Backend.Ollama, "local", "local", "",
                     Duration.ofSeconds(4), URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/"));
             assertEquals(java.util.List.of("local"), provider.models());
+            assertEquals("Ollama/local@immutable-model-version", provider.embeddingRevision());
             assertArrayEquals(new float[]{.5f, 1f}, provider.embed("sample"));
             assertEquals("grounded answer", provider.answer("system", "question"));
         } finally { server.stop(0); }

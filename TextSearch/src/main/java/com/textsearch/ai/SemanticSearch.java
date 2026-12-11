@@ -44,8 +44,8 @@ public final class SemanticSearch {
         return aa == 0 || bb == 0 ? 0 : dot / Math.sqrt(aa*bb);
     }
 
-    private static String identity(AIProvider provider, int size, int overlap) {
-        return provider.embeddingModel() + "/" + size + "/" + overlap;
+    private static String identity(AIProvider provider, int size, int overlap) throws IOException, InterruptedException {
+        return provider.embeddingRevision() + "/" + size + "/" + overlap;
     }
 
     public int index(AIProvider provider, int size, int overlap) throws Exception {
@@ -85,16 +85,19 @@ public final class SemanticSearch {
 
     public List<Result> search(AIProvider provider, String query, int size, int overlap, int k, boolean hybrid, double weight, Set<Long> scope) throws Exception {
         if (query.isBlank() || k < 1 || k > 100 || weight < 0 || weight > 1) throw new IllegalArgumentException("Invalid search options.");
-        String model = identity(provider,size,overlap), key = model + "\n" + query;
-        float[] embedding = cache.get(key);
-        if (embedding == null) {
-            try { embedding=provider.embed(query); cache.put(key,embedding); }
-            catch (IOException failure) {
-                if (!hybrid) throw failure;
-                return controller.getSearchService().executeSearch(SearchQueryOptions.defaults(query,SearchMode.ANY_WORD),false)
-                        .allHits().stream().filter(hit -> scope.isEmpty() || scope.contains(hit.document().id())).limit(k).map(hit -> new Result(hit.document().id(),hit.document().name(),
-                                hit.document().filePath(),hit.snippet(),-1,0,hit.score(),"Keyword (AI unavailable)")).toList();
-            }
+        String model;
+        float[] embedding;
+        try {
+            model = identity(provider,size,overlap);
+            String key = model + "\n" + query;
+            embedding = cache.get(key);
+            if (embedding == null) { embedding=provider.embed(query); cache.put(key,embedding); }
+        } catch (IOException failure) {
+            if (!hybrid) throw failure;
+            return controller.getSearchService().executeSearch(SearchQueryOptions.defaults(query,SearchMode.ANY_WORD),false)
+                    .allHits().stream().filter(hit -> scope.isEmpty() || scope.contains(hit.document().id())).limit(k)
+                    .map(hit -> new Result(hit.document().id(),hit.document().name(),hit.document().filePath(),
+                            hit.snippet(),-1,0,hit.score(),"Keyword (AI unavailable)")).toList();
         }
         final float[] vector = embedding;
         var best = new HashMap<Long,Result>();

@@ -36,6 +36,20 @@ public final class HttpAIProvider implements AIProvider {
 
     public String embeddingModel() { return backend + "/" + embedding; }
 
+    @Override
+    public String embeddingRevision() throws IOException, InterruptedException {
+        if (backend != Backend.Ollama) return embeddingModel();
+        String name = embedding.substring(embedding.lastIndexOf('/') + 1).contains(":") ? embedding : embedding + ":latest";
+        for (var model : request("api/tags", null).path("models")) {
+            String installed = model.path("name").asText();
+            if (installed.equals(embedding) || installed.equals(name)) {
+                String digest = model.path("digest").asText();
+                if (!digest.isBlank()) return embeddingModel() + "@" + digest;
+            }
+        }
+        throw new IOException("Ollama embedding model unavailable: " + embedding + ". Check the installed model list.");
+    }
+
     private HttpRequest buildRequest(String path, Object body) throws IOException {
         if (backend == Backend.Disabled) throw new IOException("AI is disabled. Choose an AI provider first.");
         var builder = HttpRequest.newBuilder(base.resolve(path)).timeout(timeout);
