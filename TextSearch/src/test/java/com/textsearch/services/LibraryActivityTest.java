@@ -11,6 +11,15 @@ import static org.junit.jupiter.api.Assertions.*;
 class LibraryActivityTest {
     @TempDir Path temp;
 
+    @Test void findsPairsByUniqueVocabulary() {
+        var first = new com.textsearch.models.DocumentRecord(1, "a", "red blue green black");
+        var second = new com.textsearch.models.DocumentRecord(2, "b", "red blue green black white");
+        var other = new com.textsearch.models.DocumentRecord(3, "c", "unrelated");
+        var matches = new DocumentSimilarity().find(List.of(first, second, other), .8);
+        assertEquals(1, matches.size());
+        assertEquals(.8, matches.get(0).jaccard(), .0001);
+    }
+
     @Test void recursiveIndexAndFavoritesSurviveRestartAndPause() throws Exception {
         Path root = Files.createDirectory(temp.resolve("notes"));
         Path nested = Files.createDirectory(root.resolve("lectures"));
@@ -19,6 +28,7 @@ class LibraryActivityTest {
         long id;
         try (var app = new AppController(database)) {
             var monitor = app.getFolderMonitor();
+            monitor.preferences(45, ".git,*.csv");
             monitor.configure(root, false);
             monitor.reconcile();
             monitor.reconcile();
@@ -31,6 +41,8 @@ class LibraryActivityTest {
         }
         try (var app = new AppController(database)) {
             var monitor = app.getFolderMonitor();
+            assertEquals(45, monitor.intervalSeconds());
+            assertTrue(monitor.ignoredPatterns().contains("*.csv"));
             var activity = new DocumentActivityRepository(app.getDatabaseManager());
             assertTrue(activity.load().get(id).favorite());
             assertEquals(1, activity.load().get(id).openCount());

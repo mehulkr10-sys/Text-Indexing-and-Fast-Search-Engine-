@@ -156,6 +156,7 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
             }.execute();
         });
         menu.add("Compare two selected documents…").addActionListener(e -> compareSelected());
+        menu.add("Find similar documents…").addActionListener(e -> findSimilar());
         menu.add("Monitor a folder…").addActionListener(e -> {
             var chooser = new JFileChooser();
             chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
@@ -165,6 +166,17 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
             }
         });
         menu.add("Manage monitored folders…").addActionListener(e -> manageFolders());
+        menu.add("Monitoring preferences…").addActionListener(e -> {
+            var monitor = controller.getFolderMonitor();
+            var interval = new JSpinner(new SpinnerNumberModel((int) Math.min(monitor.intervalSeconds(), 86400), 5, 86400, 1));
+            var ignore = new JTextField(monitor.ignoredPatterns(), 32);
+            Object[] fields = {"Reconciliation interval (seconds)", interval, "Ignore names or extensions (comma-separated)", ignore};
+            if (JOptionPane.showConfirmDialog(mainFrame, fields, "Monitoring preferences", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+                long seconds = ((Number) interval.getValue()).longValue();
+                String patterns = ignore.getText();
+                runLibraryAction(() -> monitor.preferences(seconds, patterns));
+            }
+        });
         more.addActionListener(e -> menu.show(more, 0, more.getHeight()));
         actions.add(more);
         actions.add(collection);
@@ -485,12 +497,49 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
         });
     }
 
+    private void findSimilar() {
+        var docs = List.copyOf(filteredDocs);
+        if (docs.size() > 500) {
+            JOptionPane.showMessageDialog(mainFrame, "Filter the library to 500 documents or fewer before comparing.");
+            return;
+        }
+        new SwingWorker<List<com.textsearch.services.DocumentSimilarity.Match>, Void>() {
+            protected List<com.textsearch.services.DocumentSimilarity.Match> doInBackground() {
+                return new com.textsearch.services.DocumentSimilarity().find(docs, 0.8);
+            }
+            protected void done() {
+                try {
+                    var matches = get();
+                    if (matches.isEmpty()) {
+                        JOptionPane.showMessageDialog(mainFrame, "No document pairs share at least 80% of their combined vocabulary.");
+                        return;
+                    }
+                    var labels = matches.stream().map(m -> String.format("%.1f%%   %s   /   %s",
+                            100 * m.jaccard(), m.first().filePath(), m.second().filePath())).toArray(String[]::new);
+                    var list = new JList<>(labels);
+                    list.setSelectedIndex(0);
+                    if (JOptionPane.showConfirmDialog(mainFrame, new JScrollPane(list), "Select a pair to compare",
+                            JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION && list.getSelectedIndex() >= 0) {
+                        var pair = matches.get(list.getSelectedIndex());
+                        compare(List.of(pair.first(), pair.second()));
+                    }
+                } catch (Exception ex) {
+                    ToastNotification.show(mainFrame, ex.getMessage(), ToastNotification.Level.WARNING);
+                }
+            }
+        }.execute();
+    }
+
     private void compareSelected() {
         var selected = getSelectedDocuments();
         if (selected.size() != 2) {
             JOptionPane.showMessageDialog(mainFrame, "Select two documents to compare.");
             return;
         }
+        compare(selected);
+    }
+
+    private void compare(List<DocumentRecord> selected) {
         new SwingWorker<Double, Void>() {
             protected Double doInBackground() {
                 var parser = controller.getSearchEngine().getPreprocessor();

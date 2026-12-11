@@ -23,16 +23,28 @@ public final class FolderMonitor implements AutoCloseable {
     private final Map<Path, WatchKey> keys = new HashMap<>();
     private final Map<Path, Stamp> settling = new HashMap<>();
     private long nextScan;
-    private final long scanSeconds = Math.max(5, Long.getLong("indexora.watch.intervalSeconds", 60L));
-    private final Set<String> ignored = new HashSet<>(Arrays.asList(
+    private volatile long scanSeconds = Math.max(5, Long.getLong("indexora.watch.intervalSeconds", 60L));
+    private volatile Set<String> ignored = new HashSet<>(Arrays.asList(
             System.getProperty("indexora.watch.ignore", ".git,.idea,target,node_modules").toLowerCase(Locale.ROOT).split("\\s*,\\s*")));
     private volatile String status = "Idle";
     public String status() { return status; }
 
-    public FolderMonitor(DatabaseManager db, DocumentService documents, Runnable changed) throws IOException {
+    public FolderMonitor(DatabaseManager db, DocumentService documents, Runnable changed) throws IOException, SQLException {
         this.db = db;
         this.documents = documents;
         this.changed = changed;
+        db.execute(c -> {
+            try (var st = c.createStatement(); var rows = st.executeQuery(
+                    "SELECT setting_key,setting_value FROM application_settings WHERE setting_key IN ('watch.interval','watch.ignore')")) {
+                while (rows.next()) {
+                    if ("watch.interval".equals(rows.getString(1))) {
+                        try { scanSeconds = Math.max(5, Long.parseLong(rows.getString(2))); }
+                        catch (NumberFormatException ignoredValue) { scanSeconds = 60; }
+                    } else ignored = parseIgnore(rows.getString(2));
+                }
+            }
+            return null;
+        });
         watch = FileSystems.getDefault().newWatchService();
         worker.scheduleWithFixedDelay(this::tick, 1, 2, TimeUnit.SECONDS);
     }
@@ -77,6 +89,33 @@ public final class FolderMonitor implements AutoCloseable {
     }
 
     public void rescan() { worker.execute(() -> nextScan = 0); }
+
+    public long intervalSeconds() { return scanSeconds; }
+    public String ignoredPatterns() { return String.join(",", new TreeSet<>(ignored)); }
+
+    private static Set<String> parseIgnore(String patterns) {
+        Set<String> values = new HashSet<>(Arrays.asList(patterns.toLowerCase(Locale.ROOT).trim().split("\\s*,\\s*")));
+        values.remove("");
+        return Set.copyOf(values);
+    }
+
+    public synchronized void preferences(long seconds, String patterns) throws SQLException {
+        if (seconds < 5 || seconds > 86400) throw new IllegalArgumentException("Choose 5 to 86400 seconds.");
+        db.executeInTransaction(c -> {
+            try (var st = c.prepareStatement("INSERT OR REPLACE INTO application_settings(setting_key,setting_value) VALUES (?,?)")) {
+                for (var entry : Map.of("watch.interval", Long.toString(seconds), "watch.ignore", patterns).entrySet()) {
+                    st.setString(1, entry.getKey());
+                    st.setString(2, entry.getValue());
+                    st.addBatch();
+                }
+                st.executeBatch();
+            }
+            return null;
+        });
+        scanSeconds = seconds;
+        ignored = parseIgnore(patterns);
+        rescan();
+    }
 
     private void tick() {
         try {
