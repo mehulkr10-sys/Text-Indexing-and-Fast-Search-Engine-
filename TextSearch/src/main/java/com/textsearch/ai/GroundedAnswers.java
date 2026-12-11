@@ -15,11 +15,16 @@ public final class GroundedAnswers {
     public record Answer(String text, List<SemanticSearch.Result> sources) {}
 
     public Answer answer(AIProvider provider, String question, String history, List<SemanticSearch.Result> retrieved) throws Exception {
+        return answer(provider, question, history, retrieved, ignored -> {});
+    }
+
+    public Answer answer(AIProvider provider, String question, String history, List<SemanticSearch.Result> retrieved,
+                         java.util.function.Consumer<String> onText) throws Exception {
         var evidence = retrieved.stream().filter(r -> r.cosine() > .2 || r.reason().contains("Keyword")).limit(5).toList();
         if (evidence.isEmpty()) return new Answer(INSUFFICIENT,List.of());
         StringBuilder context = new StringBuilder();
         for (int i=0;i<evidence.size();i++) context.append("[S").append(i+1).append("]\n").append(evidence.get(i).text()).append("\n\n");
-        String answer = provider.answer(RULES,"Earlier discussion:\n" + history + "\nPassages:\n" + context + "\nQuestion:\n" + question);
+        String answer = provider.streamAnswer(RULES,"Earlier discussion:\n" + history + "\nPassages:\n" + context + "\nQuestion:\n" + question, onText);
         var refs = REFERENCE.matcher(answer);
         boolean cited = false;
         while (refs.find()) {

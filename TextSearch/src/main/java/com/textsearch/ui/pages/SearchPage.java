@@ -29,7 +29,7 @@ public class SearchPage extends JPanel implements RefreshablePage {
     private final MainFrame mainFrame;
     private final JTextArea overview = new JTextArea(4, 40);
     private final JScrollPane overviewScroll = new JScrollPane(overview);
-    private SwingWorker<String,Void> overviewTask;
+    private SwingWorker<String,String> overviewTask;
     private String resultQuery = "";
     private long searchGeneration;
 
@@ -236,6 +236,9 @@ public class SearchPage extends JPanel implements RefreshablePage {
         JButton follow = new JButton("Ask follow-up");
         follow.addActionListener(e -> { mainFrame.navigateTo("AI"); mainFrame.aiWorkspace().followUp(resultQuery); });
         overviewTools.add(follow);
+        JButton copy = new JButton("Copy overview");
+        copy.addActionListener(e -> overview.copy());
+        overviewTools.add(copy);
         overview.setLineWrap(true); overview.setWrapStyleWord(true); overview.setEditable(false);
         overviewScroll.setVisible(false);
         aiPanel.add(overviewTools,BorderLayout.NORTH);
@@ -450,11 +453,17 @@ public class SearchPage extends JPanel implements RefreshablePage {
         overview.setText("Generating overview…");
         overviewScroll.setVisible(true);
         overviewTask=new SwingWorker<>() {
+            private boolean draft;
             protected String doInBackground() throws Exception {
-                var answer=new com.textsearch.ai.GroundedAnswers().answer(provider,query,"",evidence);
+                var answer=new com.textsearch.ai.GroundedAnswers().answer(provider,query,"",evidence,this::publish);
                 var text=new StringBuilder(answer.text());
                 for(int i=0;i<answer.sources().size();i++) text.append("\n[S").append(i+1).append("] ").append(answer.sources().get(i).name());
                 return text.toString();
+            }
+            protected void process(List<String> fragments) {
+                if (overviewTask != this || isDone()) return;
+                if (!draft) { overview.setText("Draft — checking citations…\n\n"); draft = true; }
+                for (String fragment : fragments) overview.append(fragment);
             }
             protected void done() {
                 if(isCancelled() || overviewTask!=this) return;

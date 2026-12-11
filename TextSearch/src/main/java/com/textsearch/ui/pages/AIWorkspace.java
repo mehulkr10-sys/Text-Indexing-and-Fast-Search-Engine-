@@ -21,7 +21,8 @@ public final class AIWorkspace extends JPanel {
     private final JSpinner chunkSize = new JSpinner(new SpinnerNumberModel(1600, 128, 8000, 128));
     private final JSpinner overlap = new JSpinner(new SpinnerNumberModel(160, 0, 4000, 32));
     private final JSpinner weight = new JSpinner(new SpinnerNumberModel(.5, .0, 1.0, .1));
-    private SwingWorker<String, Void> task;
+    private SwingWorker<String, String> task;
+    private final JPanel sources = new JPanel(new FlowLayout(FlowLayout.LEFT));
     private final JTextField session = new JTextField("Study session");
     private final ConversationRepository conversations;
     private java.util.Set<Long> scope = java.util.Set.of();
@@ -125,17 +126,19 @@ public final class AIWorkspace extends JPanel {
         copy.addActionListener(e -> Toolkit.getDefaultToolkit().getSystemClipboard().setContents(
                 new java.awt.datatransfer.StringSelection(output.getText()),null));
         extra.add(copy);
-        JButton export=new JButton("Export text");
+        JButton export=new JButton("Export");
         export.addActionListener(e -> {
             var chooser=new JFileChooser();
+            chooser.setSelectedFile(new java.io.File("indexora-export.txt"));
             if (chooser.showSaveDialog(this)!=JFileChooser.APPROVE_OPTION) return;
             var file=chooser.getSelectedFile().toPath();
             String text=output.getText();
-            run(() -> { java.nio.file.Files.writeString(file,text,java.nio.file.StandardOpenOption.CREATE_NEW); return text; });
+            run(() -> { com.textsearch.services.TextExport.write(file, text); return text; });
         });
         extra.add(export);
         var controls = new JPanel(new GridLayout(0,1));
         controls.add(actions); controls.add(extra);
+        controls.add(sources);
         var study=new JPanel(new FlowLayout(FlowLayout.LEFT));
         var difficulty=new JComboBox<>(new String[]{"Beginner","Intermediate","Advanced"});
         var format=new JComboBox<>(new String[]{"Practice quiz","Flashcards","Revision notes","Topic explanation","Concept comparison",
@@ -220,11 +223,11 @@ public final class AIWorkspace extends JPanel {
         int size=(int)chunkSize.getValue(), shared=(int)overlap.getValue();
         double mix=(double)weight.getValue();
         var selected=scope;
-        run(() -> {
+        runStreaming(onText -> {
             String history=conversations.transcript(name,3);
             if(history.length()>4500) history=history.substring(history.length()-4500);
             var results=search.search(provider,query,size,shared,5,true,mix,selected);
-            var answer=new GroundedAnswers().answer(provider,query,history,results);
+            var answer=new GroundedAnswers().answer(provider,query,history,results,onText);
             var text=new StringBuilder(answer.text());
             for(int i=0;i<answer.sources().size();i++) {
                 var r=answer.sources().get(i);
@@ -232,8 +235,26 @@ public final class AIWorkspace extends JPanel {
                 if (r.ordinal()>=0) text.append(" • passage ").append(r.ordinal()+1);
             }
             conversations.append(name,query,text.toString());
+            SwingUtilities.invokeLater(() -> showSources(answer.sources()));
             return text.toString();
         });
+    }
+
+    private void showSources(java.util.List<SemanticSearch.Result> evidence) {
+        sources.removeAll();
+        for (int i = 0; i < evidence.size(); i++) {
+            var source = evidence.get(i);
+            JButton open = new JButton("[S" + (i + 1) + "] " + source.name());
+            open.addActionListener(event -> run(() -> {
+                var document = new com.textsearch.repositories.DocumentRepository(controller.getDatabaseManager())
+                        .findById(source.id()).orElseThrow();
+                controller.getDocumentService().openOriginalDocument(document);
+                return source.text();
+            }));
+            sources.add(open);
+        }
+        sources.revalidate();
+        sources.repaint();
     }
 
     private AIProvider provider() {
@@ -248,10 +269,26 @@ public final class AIWorkspace extends JPanel {
     public void followUp(String text) { question.setText(text); question.requestFocusInWindow(); }
 
     private void run(Callable<String> operation) {
+        runStreaming(ignored -> operation.call());
+    }
+
+    @FunctionalInterface
+    private interface StreamingOperation {
+        String call(java.util.function.Consumer<String> update) throws Exception;
+    }
+
+    private void runStreaming(StreamingOperation operation) {
         if (task != null && !task.isDone()) return;
+        showSources(java.util.List.of());
         output.setText("Working…");
         task = new SwingWorker<>() {
-            protected String doInBackground() throws Exception { return operation.call(); }
+            private boolean hasDraft;
+            protected String doInBackground() throws Exception { return operation.call(this::publish); }
+            protected void process(java.util.List<String> fragments) {
+                if (task != this || isDone()) return;
+                if (!hasDraft) { output.setText("Draft — checking citations…\n\n"); hasDraft = true; }
+                for (String fragment : fragments) output.append(fragment);
+            }
             protected void done() {
                 if (task != this) return;
                 try { output.setText(get()); }
