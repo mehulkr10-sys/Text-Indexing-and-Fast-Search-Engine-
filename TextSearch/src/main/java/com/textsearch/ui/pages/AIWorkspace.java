@@ -17,11 +17,16 @@ public final class AIWorkspace extends JPanel {
     private final JTextArea output = new JTextArea();
     private final JTextField question = new JTextField();
     private final JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
+    private final SemanticSearch search;
+    private final JSpinner chunkSize = new JSpinner(new SpinnerNumberModel(1600, 128, 8000, 128));
+    private final JSpinner overlap = new JSpinner(new SpinnerNumberModel(160, 0, 4000, 32));
+    private final JSpinner weight = new JSpinner(new SpinnerNumberModel(.5, .0, 1.0, .1));
     private SwingWorker<String, Void> task;
 
     public AIWorkspace(AppController controller) {
         super(new BorderLayout(8, 8));
         this.controller = controller;
+        this.search = new SemanticSearch(controller);
         setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
         JPanel config = new JPanel(new GridLayout(0, 2, 8, 6));
         field(config, "Provider", backend);
@@ -30,6 +35,10 @@ public final class AIWorkspace extends JPanel {
         field(config, "Session API key", key);
         field(config, "Timeout (seconds)", timeout);
         field(config, "Question", question);
+        JPanel chunks = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        chunks.add(chunkSize); chunks.add(new JLabel("Overlap")); chunks.add(overlap);
+        field(config, "Chunk size (characters)", chunks);
+        field(config, "Semantic weight in hybrid ranking", weight);
         add(config, BorderLayout.NORTH);
         output.setEditable(false);
         output.setLineWrap(true);
@@ -41,6 +50,33 @@ public final class AIWorkspace extends JPanel {
             run(() -> "Available models\n" + String.join("\n", provider.models()));
         });
         actions.add(test);
+        JButton index = new JButton("Index embeddings");
+        index.addActionListener(e -> {
+            if (!consent("send document passages for embedding")) return;
+            AIProvider provider = provider();
+            int size=(int)chunkSize.getValue(), shared=(int)overlap.getValue();
+            run(() -> "Updated vector indexes for " + search.index(provider,size,shared) + " document(s).");
+        });
+        actions.add(index);
+        for (String mode : new String[]{"Semantic search", "Hybrid search"}) {
+            JButton button = new JButton(mode);
+            button.addActionListener(e -> {
+                if (!consent("send your query for embedding")) return;
+                AIProvider provider = provider();
+                int size=(int)chunkSize.getValue(), shared=(int)overlap.getValue();
+                double mix=(double)weight.getValue();
+                String query=question.getText().strip();
+                run(() -> {
+                    long start=System.nanoTime();
+                    var results=search.search(provider,query,size,shared,10,mode.startsWith("Hybrid"),mix);
+                    var text=new StringBuilder(String.format("%d top results • %.1f ms%n", results.size(),(System.nanoTime()-start)/1e6));
+                    for (var r : results) text.append(String.format("%n%s • %s • rank %.4f • cosine %.3f%n%s%n",r.name(),r.reason(),r.rank(),r.cosine(),r.text()));
+                    if (results.isEmpty()) text.append("No matching passages. Check the model and build the embedding index.");
+                    return text.toString();
+                });
+            });
+            actions.add(button);
+        }
         JButton stop = new JButton("Stop");
         stop.addActionListener(e -> { if (task != null) task.cancel(true); });
         actions.add(stop);
@@ -58,6 +94,13 @@ public final class AIWorkspace extends JPanel {
         label.setLabelFor(control);
         panel.add(label);
         panel.add(control);
+    }
+
+    private boolean consent(String action) {
+        var selected = backend.getSelectedItem();
+        return selected == HttpAIProvider.Backend.Ollama || selected == HttpAIProvider.Backend.Disabled ||
+                JOptionPane.showConfirmDialog(this, "Allow " + selected + " to receive this request and " + action + "?",
+                        "External AI provider", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
     }
 
     private AIProvider provider() {
