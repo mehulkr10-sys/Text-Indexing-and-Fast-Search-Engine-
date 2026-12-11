@@ -162,6 +162,18 @@ public final class AIWorkspace extends JPanel {
         JButton sqlite = new JButton("Use SQLite retrieval");
         sqlite.addActionListener(e -> { search.useSQLite(); output.setText("SQLite retrieval selected."); });
         storage.add(qdrant); storage.add(sqlite);
+        JButton benchmark = new JButton("Benchmark retrieval");
+        benchmark.setToolTipText("Compare warm keyword, semantic and hybrid retrieval using the current query");
+        benchmark.addActionListener(e -> {
+            String query = question.getText().strip();
+            if (query.isBlank()) { output.setText("Enter a query to benchmark."); return; }
+            if (!consent("send the benchmark query for embedding")) return;
+            var provider = provider();
+            int size = (int) chunkSize.getValue(), shared = (int) overlap.getValue();
+            double mix = (double) weight.getValue();
+            run(() -> search.benchmark(provider, query, size, shared, mix));
+        });
+        storage.add(benchmark);
         controls.add(storage);
         var difficulty=new JComboBox<>(new String[]{"Beginner","Intermediate","Advanced"});
         var format=new JComboBox<>(new String[]{"Practice quiz","Flashcards","Revision notes","Topic explanation","Concept comparison",

@@ -58,6 +58,9 @@ class SemanticSearchTest {
             assertEquals("os.txt",semantic.get(0).name());
             assertEquals(1,semantic.get(0).cosine());
             assertEquals("Keyword + semantic",search.search(new Mock(),"paging",128,16,5,true,.5).get(0).reason());
+            String benchmark = search.benchmark(new Mock(), "paging", 128, 16, .5);
+            assertEquals(4, benchmark.lines().count());
+            assertTrue(benchmark.contains("Hybrid,5,"));
             Files.writeString(file,"revised lecture");
             app.getDocumentService().importPaths(List.of(file),true);
             assertTrue(search.search(new Mock(),"memory",128,16,5,false,.5).isEmpty());

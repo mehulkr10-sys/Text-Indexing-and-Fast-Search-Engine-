@@ -109,6 +109,26 @@ public final class SemanticSearch {
 
     public void useSQLite() { remote = null; }
 
+    public String benchmark(AIProvider provider, String query, int size, int overlap, double weight) throws Exception {
+        var options = SearchQueryOptions.defaults(query, SearchMode.ANY_WORD);
+        java.util.concurrent.Callable<Integer> keyword = () -> controller.getSearchService().executeSearch(options, false).allHits().size();
+        java.util.concurrent.Callable<Integer> semantic = () -> search(provider, query, size, overlap, 10, false, weight).size();
+        java.util.concurrent.Callable<Integer> hybrid = () -> search(provider, query, size, overlap, 10, true, weight).size();
+        var csv = new StringBuilder("Mode,Measured runs,Mean milliseconds,Returned candidates\n");
+        for (var mode : List.of(Map.entry("Keyword", keyword), Map.entry("Semantic", semantic), Map.entry("Hybrid", hybrid))) {
+            mode.getValue().call();
+            long start = System.nanoTime();
+            int returned = 0;
+            for (int iteration = 0; iteration < 5; iteration++) {
+                if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
+                returned = mode.getValue().call();
+            }
+            csv.append(String.format(Locale.ROOT, "%s,5,%.4f,%d%n", mode.getKey(),
+                    (System.nanoTime() - start) / 5_000_000.0, returned));
+        }
+        return csv.toString();
+    }
+
     public List<Result> search(AIProvider provider, String query, int size, int overlap, int k, boolean hybrid, double weight) throws Exception {
         return search(provider,query,size,overlap,k,hybrid,weight,Set.of());
     }

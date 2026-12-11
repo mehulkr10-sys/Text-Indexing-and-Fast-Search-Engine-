@@ -16,14 +16,28 @@ public final class Main {
     }
 
     public static void main(String[] args) {
+        boolean smokeTest = args.length == 1 && "--smoke-test".equals(args[0]);
         AppLogger.init(AppConfig.LOG_FILE_PATH);
         try {
             AppController controller = new AppController();
             ThemeManager.applyTheme(controller.getSettings().darkTheme(), controller.getSettings().fontSize());
 
             SwingUtilities.invokeLater(() -> {
-                MainFrame frame = new MainFrame(controller);
-                frame.setVisible(true);
+                try {
+                    MainFrame frame = new MainFrame(controller);
+                    if (smokeTest) {
+                        for (String page : java.util.List.of("Search", "AI", "Study", "Graph", "Web", "Settings")) frame.navigateTo(page);
+                        frame.dispose();
+                        controller.close();
+                        java.nio.file.Files.writeString(java.nio.file.Path.of("indexora-smoke.ok"), frame.getTitle());
+                        System.exit(0);
+                    }
+                    frame.setVisible(true);
+                } catch (Exception | LinkageError failure) {
+                    AppLogger.error(Main.class, "Unable to initialize the desktop interface", failure);
+                    if (smokeTest) System.exit(1);
+                    JOptionPane.showMessageDialog(null, failure.toString(), "Startup Error", JOptionPane.ERROR_MESSAGE);
+                }
             });
         } catch (Exception ex) {
             AppLogger.error(Main.class, "Fatal startup error", ex);
