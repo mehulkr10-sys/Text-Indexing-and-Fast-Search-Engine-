@@ -17,8 +17,15 @@ public final class BrowserInterface implements AutoCloseable {
     private final String token=UUID.randomUUID().toString();
     private final ObjectMapper json=new ObjectMapper();
     private final String host;
+    private final java.util.function.Supplier<com.textsearch.ai.AIProvider> ai;
     public BrowserInterface(AppController app) throws IOException {
+        this(app, () -> new com.textsearch.ai.HttpAIProvider(com.textsearch.ai.HttpAIProvider.Backend.Ollama,
+                System.getProperty("indexora.browser.model", "qwen2.5:1.5b"), "nomic-embed-text", "",
+                java.time.Duration.ofSeconds(45)));
+    }
+    BrowserInterface(AppController app, java.util.function.Supplier<com.textsearch.ai.AIProvider> ai) throws IOException {
         this.app=app;
+        this.ai=ai;
         server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),8);
         host="127.0.0.1:"+server.getAddress().getPort();
         workers=Executors.newFixedThreadPool(2,task -> { var t=new Thread(task,"indexora-browser"); t.setDaemon(true); return t; });
@@ -37,8 +44,11 @@ public final class BrowserInterface implements AutoCloseable {
             if(!host.equals(ex.getRequestHeaders().getFirst("Host")) || (origin!=null && !origin.equals("http://"+host))) {
                 send(ex,403,"text/plain","Forbidden"); return;
             }
-            if(!ex.getRequestMethod().equals("GET")) { send(ex,405,"text/plain","GET required"); return; }
             String path=ex.getRequestURI().getPath();
+            boolean aiRequest=path.equals("/ask");
+            if (!(aiRequest ? ex.getRequestMethod().equals("POST") : ex.getRequestMethod().equals("GET"))) {
+                send(ex,405,"text/plain","Method unavailable"); return;
+            }
             if(path.equals("/") || path.equals("/app.js")) {
                 String resource=path.equals("/")?"index.html":"app.js";
                 try(var in=BrowserInterface.class.getResourceAsStream("/browser/"+resource)) {
@@ -47,6 +57,7 @@ public final class BrowserInterface implements AutoCloseable {
                 return;
             }
             if(!token.equals(ex.getRequestHeaders().getFirst("X-Indexora-Token"))) { send(ex,403,"text/plain","Forbidden"); return; }
+            if (aiRequest) { answer(ex); return; }
             String query=Objects.toString(ex.getRequestURI().getRawQuery(),"");
             if(query.length()>4096) { send(ex,400,"text/plain","Query too long"); return; }
             if(path.equals("/search")) {
@@ -66,6 +77,27 @@ public final class BrowserInterface implements AutoCloseable {
             } else send(ex,404,"text/plain","Unknown route");
         } catch(Exception error) { send(ex,400,"text/plain","Request could not be processed."); }
         finally { ex.close(); }
+    }
+
+    private void answer(HttpExchange ex) throws IOException {
+        byte[] body = ex.getRequestBody().readNBytes(4097);
+        if (body.length > 4096) { send(ex, 400, "text/plain", "Question too large"); return; }
+        var request = json.readTree(body);
+        if (request == null || !request.isObject()) { send(ex, 400, "text/plain", "Question required"); return; }
+        String question = request.path("question").asText().strip();
+        String previous = request.path("previous").asText().strip();
+        if (question.isEmpty()) { send(ex, 400, "text/plain", "Question required"); return; }
+        var result = app.getSearchService().executeSearch(SearchQueryOptions.defaults(question + " " + previous, SearchMode.ANY_WORD), false);
+        var evidence = result.pageHits().stream().limit(5).map(hit -> new com.textsearch.ai.SemanticSearch.Result(
+                hit.document().id(), hit.document().name(), null, hit.snippet(), -1, 0, hit.score(), "Keyword")).toList();
+        try {
+            var answer = new com.textsearch.ai.GroundedAnswers().answer(ai.get(), question, previous, evidence);
+            send(ex, 200, "application/json", json.writeValueAsString(Map.of("answer", answer.text(),
+                    "sources", answer.sources().stream().map(source -> Map.of("id", source.id(), "name", source.name())).toList())));
+        } catch (Exception error) {
+            if (error instanceof InterruptedException) Thread.currentThread().interrupt();
+            send(ex, 503, "text/plain", "Local Ollama is unavailable or the selected model is missing.");
+        }
     }
     private void send(HttpExchange ex,int status,String type,String body) throws IOException {
         byte[] data=body.getBytes(StandardCharsets.UTF_8);
