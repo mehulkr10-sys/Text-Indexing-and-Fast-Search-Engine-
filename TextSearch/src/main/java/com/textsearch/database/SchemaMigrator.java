@@ -12,7 +12,7 @@ import java.util.Set;
  * and non-destructive migrations from earlier database versions.
  */
 public final class SchemaMigrator {
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
 
     private SchemaMigrator() {
     }
@@ -22,6 +22,40 @@ public final class SchemaMigrator {
         if (version < 1) {
             migrateToV1(conn);
             setUserVersion(conn, 1);
+        }
+        if (version < 2) {
+            boolean autoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try (Statement st = conn.createStatement()) {
+                st.execute("""
+                        CREATE TABLE document_activity (
+                            document_id INTEGER PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE,
+                            favorite INTEGER NOT NULL DEFAULT 0,
+                            opened_at INTEGER,
+                            open_count INTEGER NOT NULL DEFAULT 0
+                        )
+                        """);
+                st.execute("CREATE TABLE watched_folders (path TEXT PRIMARY KEY, paused INTEGER NOT NULL DEFAULT 0)");
+                st.execute("""
+                        CREATE TABLE duplicate_locations (
+                            path TEXT PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                            sha256 TEXT NOT NULL, bytes INTEGER NOT NULL
+                        )
+                        """);
+                st.execute("""
+                        CREATE TABLE watched_files (
+                            path TEXT PRIMARY KEY, root TEXT NOT NULL REFERENCES watched_folders(path) ON DELETE CASCADE,
+                            modified INTEGER NOT NULL, size INTEGER NOT NULL
+                        )
+                        """);
+                setUserVersion(conn, 2);
+                conn.commit();
+            } catch (SQLException error) {
+                conn.rollback();
+                throw error;
+            } finally {
+                conn.setAutoCommit(autoCommit);
+            }
         }
     }
 

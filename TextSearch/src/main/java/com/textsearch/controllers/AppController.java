@@ -36,6 +36,7 @@ public class AppController implements AutoCloseable {
     private final SearchService searchService;
     private final BenchmarkService benchmarkService;
     private final BackupService backupService;
+    private final FolderMonitor folderMonitor;
 
     private AppSettings currentSettings;
     private final List<DataChangeListener> listeners = new CopyOnWriteArrayList<>();
@@ -64,6 +65,7 @@ public class AppController implements AutoCloseable {
         this.backupService = new BackupService(databaseManager);
 
         this.indexService.initializeOnStartup();
+        this.folderMonitor = new FolderMonitor(databaseManager, documentService, this::notifyDataChanged);
     }
 
     public void addDataChangeListener(DataChangeListener listener) {
@@ -148,8 +150,16 @@ public class AppController implements AutoCloseable {
         return backupService;
     }
 
+    public FolderMonitor getFolderMonitor() { return folderMonitor; }
+
     @Override
     public void close() throws SQLException {
-        databaseManager.close();
+        try {
+            folderMonitor.close();
+        } catch (IOException ex) {
+            throw new SQLException("Could not close folder monitor", ex);
+        } finally {
+            databaseManager.close();
+        }
     }
 }

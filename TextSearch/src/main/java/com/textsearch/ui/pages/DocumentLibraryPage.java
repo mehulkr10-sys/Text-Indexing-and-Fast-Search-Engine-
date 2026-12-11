@@ -3,6 +3,7 @@ package com.textsearch.ui.pages;
 import com.textsearch.config.ThemeManager;
 import com.textsearch.controllers.AppController;
 import com.textsearch.models.DocumentRecord;
+import com.textsearch.repositories.DocumentActivityRepository;
 import com.textsearch.ui.MainFrame;
 import com.textsearch.ui.components.EmptyStatePanel;
 import com.textsearch.ui.components.IconFactory;
@@ -32,6 +33,10 @@ import java.util.Locale;
 public class DocumentLibraryPage extends JPanel implements RefreshablePage {
     private final AppController controller;
     private final MainFrame mainFrame;
+    private final DocumentActivityRepository activity;
+    private java.util.Map<Long, DocumentActivityRepository.Activity> activityById = java.util.Map.of();
+    private final JComboBox<String> collection = new JComboBox<>(new String[]{"All documents", "Favorites", "Recently opened"});
+    private int refreshGeneration;
 
     private final JTextField filterField = new JTextField(16);
     private final JComboBox<String> typeFilterBox = new JComboBox<>(
@@ -58,6 +63,7 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
     public DocumentLibraryPage(AppController controller, MainFrame mainFrame) {
         this.controller = controller;
         this.mainFrame = mainFrame;
+        this.activity = new DocumentActivityRepository(controller.getDatabaseManager());
 
         setLayout(new BorderLayout(0, 12));
         setBorder(new EmptyBorder(20, 24, 16, 24));
@@ -76,7 +82,7 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
         titleRow.setOpaque(false);
         JLabel title = new JLabel("Document Library");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 24f));
-        JLabel dropHint = new JLabel("Drag & drop files or folders anywhere here (TXT, PDF, DOCX, CSV, MD, HTML)");
+        JLabel dropHint = new JLabel("Drop documents or folders to import");
         dropHint.setForeground(ThemeManager.mutedTextColor());
         titleRow.add(title, BorderLayout.WEST);
         titleRow.add(dropHint, BorderLayout.EAST);
@@ -123,13 +129,46 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
         actions.add(uploadBtn);
         actions.add(folderBtn);
         actions.add(sampleBtn);
-        actions.add(removeSampleBtn);
-        actions.add(restoreSampleBtn);
-        actions.add(renameBtn);
-        actions.add(metaBtn);
-        actions.add(reindexOneBtn);
-        actions.add(reindexAllBtn);
-        actions.add(deleteBtn);
+        JButton more = new JButton("Library actions");
+        JPopupMenu menu = new JPopupMenu();
+        for (JButton button : List.of(renameBtn, metaBtn, reindexOneBtn, reindexAllBtn, deleteBtn,
+                removeSampleBtn, restoreSampleBtn)) {
+            menu.add(button.getText()).addActionListener(e -> button.doClick());
+        }
+        menu.add("Add selected to favorites").addActionListener(e -> favoriteSelected(true));
+        menu.add("Remove selected from favorites").addActionListener(e -> favoriteSelected(false));
+        menu.add("Open containing folder").addActionListener(e -> openLocation());
+        menu.add("Exact duplicate locations…").addActionListener(e -> {
+            new SwingWorker<List<String>, Void>() {
+                protected List<String> doInBackground() throws Exception {
+                    return controller.getDocumentService().duplicateLocations();
+                }
+                protected void done() {
+                    try {
+                        var lines = get();
+                        var text = new JTextArea(lines.isEmpty() ? "No duplicate copies recorded." : String.join("\n\n", lines), 18, 65);
+                        text.setEditable(false);
+                        JOptionPane.showMessageDialog(mainFrame, new JScrollPane(text), "Duplicate copies at last import", JOptionPane.PLAIN_MESSAGE);
+                    } catch (Exception ex) {
+                        ToastNotification.show(mainFrame, ex.getMessage(), ToastNotification.Level.WARNING);
+                    }
+                }
+            }.execute();
+        });
+        menu.add("Compare two selected documents…").addActionListener(e -> compareSelected());
+        menu.add("Monitor a folder…").addActionListener(e -> {
+            var chooser = new JFileChooser();
+            chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+            if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+                Path path = chooser.getSelectedFile().toPath();
+                runLibraryAction(() -> controller.getFolderMonitor().configure(path, false));
+            }
+        });
+        menu.add("Manage monitored folders…").addActionListener(e -> manageFolders());
+        more.addActionListener(e -> menu.show(more, 0, more.getHeight()));
+        actions.add(more);
+        actions.add(collection);
+        collection.addActionListener(e -> applyFilters());
 
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         filters.setOpaque(false);
@@ -278,7 +317,10 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
                 ? doc.sha256().substring(0, 12) + "..." : "n/a";
         metaDetails.setText(String.format("Size: %s | Words: %d | Category: %s | SHA-256: %s",
                 FormatUtils.formatBytes(doc.fileSize()), doc.wordCount(), doc.category(), shaShort));
-        previewArea.setText(doc.body() == null ? "" : doc.body());
+        int length = doc.body() == null ? 0 : doc.body().length();
+        metaDetails.setToolTipText("Characters: " + length + " • Library update: " + doc.updatedAt());
+        previewArea.setText(length == 0 ? "" : doc.body().substring(0, Math.min(length, 24000)));
+        previewArea.setToolTipText(length > 24000 ? "Preview shows the first 24,000 characters." : null);
         previewArea.setCaretPosition(0);
         openOriginalBtn.setEnabled(doc.filePath() != null && !doc.filePath().isBlank());
     }
@@ -436,11 +478,110 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
     private void openOriginal() {
         List<DocumentRecord> sel = getSelectedDocuments();
         if (sel.isEmpty()) return;
-        try {
-            controller.getDocumentService().openOriginalDocument(sel.get(0));
-        } catch (Exception ex) {
-            ToastNotification.show(mainFrame, ex.getMessage(), ToastNotification.Level.WARNING);
+        var doc = sel.get(0);
+        runLibraryAction(() -> {
+            controller.getDocumentService().openOriginalDocument(doc);
+            activity.opened(doc.id());
+        });
+    }
+
+    private void compareSelected() {
+        var selected = getSelectedDocuments();
+        if (selected.size() != 2) {
+            JOptionPane.showMessageDialog(mainFrame, "Select two documents to compare.");
+            return;
         }
+        new SwingWorker<Double, Void>() {
+            protected Double doInBackground() {
+                var parser = controller.getSearchEngine().getPreprocessor();
+                var left = new java.util.HashSet<>(parser.rawTokens(selected.get(0).body()));
+                var right = new java.util.HashSet<>(parser.rawTokens(selected.get(1).body()));
+                long intersection = left.stream().filter(right::contains).count();
+                long union = (long) left.size() + right.size() - intersection;
+                return union == 0 ? 1.0 : (double) intersection / union;
+            }
+            protected void done() {
+                try {
+                    JPanel pair = new JPanel(new GridLayout(1, 2, 8, 0));
+                    for (var doc : selected) {
+                        var preview = new JTextArea(doc.body().substring(0, Math.min(12000, doc.body().length())), 22, 32);
+                        preview.setLineWrap(true);
+                        preview.setWrapStyleWord(true);
+                        preview.setEditable(false);
+                        var pane = new JScrollPane(preview);
+                        pane.setBorder(BorderFactory.createTitledBorder(doc.name()));
+                        pair.add(pane);
+                    }
+                    JOptionPane.showMessageDialog(mainFrame, pair,
+                            String.format("Word-set similarity (Jaccard): %.1f%%", get() * 100), JOptionPane.PLAIN_MESSAGE);
+                } catch (Exception ex) {
+                    ToastNotification.show(mainFrame, ex.getMessage(), ToastNotification.Level.WARNING);
+                }
+            }
+        }.execute();
+    }
+
+    private void manageFolders() {
+        var monitor = controller.getFolderMonitor();
+        new SwingWorker<java.util.Map<Path, Boolean>, Void>() {
+            protected java.util.Map<Path, Boolean> doInBackground() throws Exception { return monitor.folders(); }
+            protected void done() {
+                try {
+                    var folders = get();
+                    if (folders.isEmpty()) {
+                        JOptionPane.showMessageDialog(mainFrame, "No folders are being monitored.");
+                        return;
+                    }
+                    var selected = (Path) JOptionPane.showInputDialog(mainFrame, monitor.status() + "\nSelect a folder",
+                            "Folder monitoring", JOptionPane.PLAIN_MESSAGE, null, folders.keySet().toArray(), null);
+                    if (selected == null) return;
+                    boolean paused = folders.get(selected);
+                    int choice = JOptionPane.showOptionDialog(mainFrame, selected.toString(), "Folder monitoring",
+                            JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null,
+                            new String[]{paused ? "Resume" : "Pause", "Rescan active folders", "Stop monitoring", "Cancel"}, null);
+                    if (choice == 0) runLibraryAction(() -> monitor.configure(selected, !paused));
+                    if (choice == 1) monitor.rescan();
+                    if (choice == 2) runLibraryAction(() -> monitor.forget(selected));
+                } catch (Exception ex) {
+                    ToastNotification.show(mainFrame, ex.getMessage(), ToastNotification.Level.WARNING);
+                }
+            }
+        }.execute();
+    }
+
+    private void openLocation() {
+        var docs = getSelectedDocuments();
+        if (docs.isEmpty()) return;
+        runLibraryAction(() -> {
+            String path = docs.get(0).filePath();
+            if (path == null) throw new java.io.IOException("No original location is available.");
+            Desktop.getDesktop().open(Path.of(path).toAbsolutePath().getParent().toFile());
+        });
+    }
+
+    private void favoriteSelected(boolean value) {
+        var ids = getSelectedDocuments().stream().map(DocumentRecord::id).toList();
+        if (!ids.isEmpty()) runLibraryAction(() -> activity.favorite(ids, value));
+    }
+
+    @FunctionalInterface
+    private interface LibraryAction { void run() throws Exception; }
+
+    private void runLibraryAction(LibraryAction action) {
+        new SwingWorker<Void, Void>() {
+            protected Void doInBackground() throws Exception {
+                action.run();
+                return null;
+            }
+            protected void done() {
+                try {
+                    get();
+                    refreshData();
+                } catch (Exception error) {
+                    ToastNotification.show(mainFrame, error.getMessage(), ToastNotification.Level.WARNING);
+                }
+            }
+        }.execute();
     }
 
     private void applyFilters() {
@@ -449,6 +590,9 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
         String cat = (String) categoryFilterBox.getSelectedItem();
 
         filteredDocs = allDocs.stream().filter(d -> {
+            var state = activityById.get(d.id());
+            if (collection.getSelectedIndex() == 1 && (state == null || !state.favorite())) return false;
+            if (collection.getSelectedIndex() == 2 && (state == null || state.openCount() == 0)) return false;
             if (type != null && !"All".equalsIgnoreCase(type) && !type.equalsIgnoreCase(d.displayType())) {
                 return false;
             }
@@ -468,6 +612,10 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
             }
             return true;
         }).toList();
+        if (collection.getSelectedIndex() == 2) {
+            filteredDocs = filteredDocs.stream().sorted(java.util.Comparator.comparingLong(
+                    (DocumentRecord d) -> activityById.get(d.id()).openedAt()).reversed()).toList();
+        }
 
         tableModel.setRowCount(0);
         for (DocumentRecord d : filteredDocs) {
@@ -489,16 +637,21 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
 
     @Override
     public void refreshData() {
+        int generation = ++refreshGeneration;
         new SwingWorker<List<DocumentRecord>, Void>() {
+            private java.util.Map<Long, DocumentActivityRepository.Activity> snapshot;
             @Override
             protected List<DocumentRecord> doInBackground() throws Exception {
+                snapshot = activity.load();
                 return controller.getDocumentService().getAllDocuments();
             }
 
             @Override
             protected void done() {
+                if (generation != refreshGeneration) return;
                 try {
                     allDocs = get();
+                    activityById = snapshot;
                     applyFilters();
                 } catch (Exception ex) {
                     ToastNotification.show(mainFrame, "Failed loading documents: " + ex.getMessage(), ToastNotification.Level.ERROR);

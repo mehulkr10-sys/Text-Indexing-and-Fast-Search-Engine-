@@ -67,6 +67,12 @@ public class DocumentRepository {
                 }
             }
             replaceTags(conn, docId, doc.tags());
+            try (var clear = conn.prepareStatement("DELETE FROM duplicate_locations WHERE path=? OR (document_id=? AND sha256<>?)")) {
+                clear.setString(1, doc.filePath());
+                clear.setLong(2, docId);
+                clear.setString(3, doc.sha256());
+                clear.executeUpdate();
+            }
             return findByIdInternal(conn, docId);
         });
     }
@@ -92,6 +98,44 @@ public class DocumentRepository {
 
     public Optional<DocumentRecord> findById(long id) throws SQLException {
         return db.execute(conn -> Optional.ofNullable(findByIdInternal(conn, id)));
+    }
+
+    public Optional<Long> idAtPath(String path) throws SQLException {
+        return db.execute(conn -> {
+            try (var st = conn.prepareStatement("SELECT id FROM documents WHERE file_path=?")) {
+                st.setString(1, path);
+                try (var rs = st.executeQuery()) {
+                    return rs.next() ? Optional.of(rs.getLong(1)) : Optional.empty();
+                }
+            }
+        });
+    }
+
+    public void recordDuplicate(long originalId, String path, String hash, long bytes) throws SQLException {
+        db.execute(conn -> {
+            try (var st = conn.prepareStatement("INSERT OR REPLACE INTO duplicate_locations VALUES (?,?,?,?)")) {
+                st.setString(1, path);
+                st.setLong(2, originalId);
+                st.setString(3, hash);
+                st.setLong(4, bytes);
+                st.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    public List<String> duplicateLocations() throws SQLException {
+        return db.execute(conn -> {
+            var result = new ArrayList<String>();
+            try (var st = conn.createStatement(); var rs = st.executeQuery("""
+                    SELECT d.file_path, l.path, l.bytes FROM duplicate_locations l
+                    JOIN documents d ON d.id=l.document_id AND d.sha256=l.sha256
+                    ORDER BY d.file_path,l.path
+                    """)) {
+                while (rs.next()) result.add(rs.getString(1) + "\n    " + rs.getString(2) + " (" + rs.getLong(3) + " bytes)");
+            }
+            return result;
+        });
     }
 
     public List<DocumentRecord> findAll() throws SQLException {

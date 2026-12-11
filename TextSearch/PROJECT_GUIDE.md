@@ -166,3 +166,14 @@ erDiagram
    Foreign keys (`ON DELETE CASCADE`) delete all `postings` and `document_tags` for the deleted document inside an atomic transaction, followed by orphaned-term cleanup.
 8. **How do you keep the Swing UI responsive during large imports or benchmarks?**
    Heavy I/O, extraction, indexing, and benchmarks execute on background threads via `SwingWorker`, while UI updates run strictly on the Event Dispatch Thread (EDT).
+# Library activity and folder monitoring
+
+In **Document Library**, use **Library actions** to mark favorites, compare two selected documents, inspect the recorded locations of identical imports, or open a document's containing folder. The collection selector shows favorites or recently opened originals. Similarity compares the sets of normalized words in the two documents.
+
+Choose **Monitor a folder** to index a directory recursively. Use **Manage monitored folders** to pause, resume, rescan or forget it. Monitoring resumes after restart. File changes appear in the Index Manager logs. Removing a watched file from disk removes its library entry after reconciliation. Stopping monitoring keeps indexed documents.
+
+The monitor reconciles at startup, after filesystem events, and every 60 seconds. Two matching file observations precede import. Override the interval and ignored folder names or extensions with Java system properties before the JAR argument, for example:
+
+```sh
+java -Dindexora.watch.intervalSeconds=120 "-Dindexora.watch.ignore=.git,target,node_modules,*.csv" -jar target/textsearch-1.0.jar
+```

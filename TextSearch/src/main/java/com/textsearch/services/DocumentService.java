@@ -46,7 +46,7 @@ public class DocumentService {
         this.engine = engine;
     }
 
-    public ImportReport importPaths(List<Path> paths, boolean autoIndex) {
+    public synchronized ImportReport importPaths(List<Path> paths, boolean autoIndex) {
         List<Path> filesToProcess = expandPaths(paths);
         int imported = 0;
         int duplicates = 0;
@@ -61,6 +61,7 @@ public class DocumentService {
                 if (existingByHash.isPresent()
                         && !Objects.equals(existingByHash.get().filePath(), extracted.filePath())) {
                     duplicates++;
+                    documentRepo.recordDuplicate(existingByHash.get().id(), extracted.filePath(), extracted.sha256(), extracted.fileSize());
                     dupNames.add(extracted.fileName() + " (matches " + existingByHash.get().name() + ")");
                     continue;
                 }
@@ -68,10 +69,16 @@ public class DocumentService {
                 int wordCount = engine.getPreprocessor().rawTokens(extracted.body()).size();
                 String category = inferCategory(path, extracted.fileName());
                 List<String> tags = List.of(extracted.fileType().toLowerCase(Locale.ROOT), category.toLowerCase(Locale.ROOT));
+                var existingId = documentRepo.idAtPath(extracted.filePath());
+                var previous = existingId.isPresent() ? documentRepo.findById(existingId.get()) : Optional.<DocumentRecord>empty();
+                if (previous.isPresent()) {
+                    category = previous.get().category();
+                    tags = previous.get().tags();
+                }
 
                 DocumentRecord toSave = new DocumentRecord(
                         0,
-                        extracted.fileName(),
+                        previous.map(DocumentRecord::name).orElse(extracted.fileName()),
                         extracted.filePath(),
                         extracted.fileType(),
                         extracted.fileSize(),
@@ -172,6 +179,8 @@ public class DocumentService {
         return documentRepo.findAll();
     }
 
+    public List<String> duplicateLocations() throws SQLException { return documentRepo.duplicateLocations(); }
+
     public List<DocumentRecord> getRecentDocuments(int limit) throws SQLException {
         return documentRepo.findRecent(limit);
     }
@@ -202,6 +211,13 @@ public class DocumentService {
         double ms = (System.nanoTime() - startNs) / 1_000_000.0;
         analyticsRepo.logIndexingOperation("DELETE_DOC", 1, engine.getIndex().getUniqueTermCount(),
                 ms, "SUCCESS", "Removed document ID " + id + " and pruned postings");
+    }
+
+    public synchronized void removeMissingPath(Path path) throws SQLException {
+        if (Files.notExists(path)) {
+            var id = documentRepo.idAtPath(path.toString());
+            if (id.isPresent()) deleteDocument(id.get());
+        }
     }
 
     public int deleteDocuments(Collection<Long> ids) throws SQLException {
