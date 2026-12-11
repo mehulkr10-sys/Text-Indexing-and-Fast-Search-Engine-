@@ -12,7 +12,7 @@ import java.util.List;
 
 public final class KnowledgeGraphPage extends JPanel implements RefreshablePage {
     record Node(String label,double x,double y,Color color,DocumentRecord doc) {}
-    record Edge(Node from,Node to,int weight) {}
+    record Edge(Node from,Node to,int weight, boolean semantic) {}
     record Graph(List<Node> nodes,List<Edge> edges) {}
     private final AppController app;
     private final Drawing drawing=new Drawing();
@@ -64,14 +64,52 @@ public final class KnowledgeGraphPage extends JPanel implements RefreshablePage 
                         String term=entry.getKey();
                         var topic=topics.computeIfAbsent(term,key->{double angle=topics.size()*2.399963;
                             double radius=20+14*Math.sqrt(topics.size());return new Node(key,radius*Math.cos(angle),radius*Math.sin(angle),new Color(234,88,12),null);});
-                        edges.add(new Edge(node,topic,entry.getValue()));
+                        edges.add(new Edge(node,topic,entry.getValue(),false));
                     }
                 }
+                addSemanticEdges(nodes, edges);
                 nodes.addAll(topics.values());return new Graph(nodes,edges);
             }
             protected void done(){if(version!=generation)return;try{graph=get();selected=null;drawing.repaint();
                 details.setText(graph.nodes().size()+" nodes • drag to pan, scroll to zoom");}catch(Exception ex){details.setText(ex.getMessage());}}
         }.execute();
+    }
+
+    private void addSemanticEdges(List<Node> nodes, List<Edge> edges) throws java.sql.SQLException {
+        if (nodes.size() < 2) return;
+        var byId = new HashMap<Long, Node>();
+        for (Node node : nodes) byId.put(node.doc().id(), node);
+        var vectors = app.getDatabaseManager().execute(connection -> {
+            var values = new LinkedHashMap<Node,float[]>();
+            String ids = String.join(",", Collections.nCopies(nodes.size(), "?"));
+            try (var statement = connection.prepareStatement("""
+                    SELECT d.id,v.vector FROM document_vectors v JOIN documents d
+                    ON d.id=v.document_id AND d.sha256=v.content_hash
+                    WHERE v.ordinal=0 AND d.id IN (%s)
+                    AND v.model=(SELECT model FROM document_vectors ORDER BY rowid DESC LIMIT 1)
+                    """.formatted(ids))) {
+                int parameter = 1;
+                for (Node node : nodes) statement.setLong(parameter++, node.doc().id());
+                try (var rows = statement.executeQuery()) {
+                    while (rows.next()) {
+                        var buffer = java.nio.ByteBuffer.wrap(rows.getBytes(2)).asFloatBuffer();
+                        var vector = new float[buffer.remaining()];
+                        buffer.get(vector);
+                        values.put(byId.get(rows.getLong(1)), vector);
+                    }
+                }
+            }
+            return new ArrayList<>(values.entrySet());
+        });
+        for (int i = 0; i < vectors.size(); i++) {
+            var left = vectors.get(i);
+            for (int j = i + 1; j < vectors.size(); j++) {
+                var right = vectors.get(j);
+                if (left.getValue().length != right.getValue().length) continue;
+                double similarity = com.textsearch.ai.SemanticSearch.cosine(left.getValue(), right.getValue());
+                if (similarity >= 0.8) edges.add(new Edge(left.getKey(), right.getKey(), (int) (similarity * 10), true));
+            }
+        }
     }
     private class Drawing extends JPanel{
         private Point previous;
@@ -96,8 +134,11 @@ public final class KnowledgeGraphPage extends JPanel implements RefreshablePage 
             try{
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                 g.translate(getWidth()/2.0+dx,getHeight()/2.0+dy);g.scale(zoom,zoom);
-                g.setColor(Color.LIGHT_GRAY);
-                for(var edge:graph.edges){g.setStroke(new BasicStroke((float)Math.min(4,1+Math.log(edge.weight))));g.draw(new Line2D.Double(edge.from.x,edge.from.y,edge.to.x,edge.to.y));}
+                for(var edge:graph.edges){
+                    g.setColor(edge.semantic ? new Color(86, 133, 171, 140) : Color.LIGHT_GRAY);
+                    g.setStroke(new BasicStroke((float)Math.min(4,1+Math.log(edge.weight))));
+                    g.draw(new Line2D.Double(edge.from.x,edge.from.y,edge.to.x,edge.to.y));
+                }
                 String match=filter.getText().strip().toLowerCase(Locale.ROOT);
                 for(var node:graph.nodes){
                     g.setColor(node.color);g.fill(new Ellipse2D.Double(node.x-6,node.y-6,12,12));

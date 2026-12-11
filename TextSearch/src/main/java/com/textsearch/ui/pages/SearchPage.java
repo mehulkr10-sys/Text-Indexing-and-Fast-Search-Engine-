@@ -32,6 +32,7 @@ public class SearchPage extends JPanel implements RefreshablePage {
     private SwingWorker<String,String> overviewTask;
     private String resultQuery = "";
     private long searchGeneration;
+    private final JCheckBox personalize = new JCheckBox("Boost favorites and recent opens");
 
     // Header: logo on left + horizontal pill search bar
     private final PillSearchBar searchBar = new PillSearchBar(42, true);
@@ -201,6 +202,10 @@ public class SearchPage extends JPanel implements RefreshablePage {
         toolsBar.add(sortAlgoBox);
         toolsBar.add(rabinKarpCheck);
         toolsBar.add(clearFiltersBtn);
+        toolsBar.add(personalize);
+        personalize.addActionListener(e -> {
+            if (!searchBar.getText().isBlank()) executeSearch(1, false);
+        });
 
         JPanel southStack = new JPanel(new BorderLayout());
         southStack.setOpaque(false);
@@ -416,6 +421,8 @@ public class SearchPage extends JPanel implements RefreshablePage {
                 controller.getSettings().maxSearchResults()
         );
 
+        boolean boost = personalize.isSelected() && opts.sortField() == SearchQueryOptions.SortField.RELEVANCE
+                && !opts.sortAscending();
         long generation=++searchGeneration;
         if (overviewTask!=null) overviewTask.cancel(true);
         overviewScroll.setVisible(false);
@@ -424,8 +431,11 @@ public class SearchPage extends JPanel implements RefreshablePage {
         mainFrame.setBusy(true, "Searching...");
         new SwingWorker<SearchResponse, Void>() {
             @Override
-            protected SearchResponse doInBackground() {
-                return controller.getSearchService().executeSearch(opts, recordHistory);
+            protected SearchResponse doInBackground() throws Exception {
+                var response = controller.getSearchService().executeSearch(opts, recordHistory);
+                if (!boost || response.errorMessage() != null) return response;
+                var activity = new com.textsearch.repositories.DocumentActivityRepository(controller.getDatabaseManager()).load();
+                return com.textsearch.services.PersonalizedRanking.apply(response, activity, pageSize, System.currentTimeMillis());
             }
 
             @Override
