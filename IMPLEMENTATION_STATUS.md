@@ -5,7 +5,7 @@ The pre-upgrade checkpoint is `checkpoint/pre-indexora` at `ba87d9e`. The applic
 | Phase | Status | Implementation and verification plan |
 | --- | --- | --- |
 | 1 | Baseline verified (18 tests and shaded build passed) | Inspect repositories, services, search algorithms and UI entry points. Checkpoint and build the existing tests. |
-| 2 | In progress | Extend import formats and filters. Add compatible metadata migrations, favorites, duplicate comparison and recursive folder reconciliation. Exercise legacy databases and file changes in temporary folders. |
+| 2 | Partial | Added XLSX, PPTX, JSON, XML and source-file import, chooser support and shared type filters. All 21 tests passed with packaging. Metadata migrations, favorites, duplicate comparison and recursive folder reconciliation remain pending. |
 | 3 | Pending | Implement configurable providers, session credentials, cancellation, model discovery and versioned SQLite vectors. Test with mock HTTP services. |
 | 4 | Pending | Add overlapping chunks, incremental embeddings, similarity retrieval, optional Qdrant and weighted hybrid ranking. Verify ordering and offline fallback. |
 | 5 | Pending | Ground chat, overview and hierarchical summaries in retrieved passages. Verify scopes, citations, streaming, history and exports. |

@@ -36,7 +36,7 @@ public class HomePage extends JPanel implements RefreshablePage {
     private final RoundedPanel advancedDrawer = new RoundedPanel(12, false);
     private final JComboBox<SearchMode> modeBox = new JComboBox<>(SearchMode.values());
     private final JComboBox<String> fileTypeBox = new JComboBox<>(
-            new String[]{"All", "TXT", "PDF", "DOCX", "CSV", "MD", "HTML"});
+            com.textsearch.services.DocumentExtractor.fileTypeFilters());
 
     private final JPanel recentChipsPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 4));
     private final JPanel trySearchingPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 4));

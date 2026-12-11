@@ -246,8 +246,8 @@ public class MainFrame extends JFrame {
         JFileChooser fc = new JFileChooser();
         fc.setMultiSelectionEnabled(true);
         fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(
-                "Supported Documents (TXT, PDF, DOCX, CSV, MD, HTML)",
-                "txt", "pdf", "docx", "csv", "md", "markdown", "html", "htm"
+                "Supported documents and source files",
+                com.textsearch.services.DocumentExtractor.SUPPORTED_EXTENSIONS.toArray(String[]::new)
         ));
         if (fc.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             List<Path> paths = Arrays.stream(fc.getSelectedFiles()).map(File::toPath).toList();

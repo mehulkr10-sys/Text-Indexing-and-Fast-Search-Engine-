@@ -24,7 +24,8 @@ import java.util.Set;
  */
 public final class DocumentExtractor {
     public static final Set<String> SUPPORTED_EXTENSIONS = Set.of(
-            "txt", "pdf", "docx", "csv", "md", "markdown", "html", "htm"
+            "txt", "pdf", "docx", "csv", "md", "markdown", "html", "htm",
+            "json", "xml", "java", "py", "js", "ts", "sql", "c", "cpp", "h", "xlsx", "pptx"
     );
     private static final long MAX_FILE_SIZE_BYTES = 50L * 1024L * 1024L;
 
@@ -84,11 +85,11 @@ public final class DocumentExtractor {
         }
 
         String text = switch (fileType) {
-            case "TXT", "CSV", "MD" -> readTextFile(path);
+            case "XLSX", "PPTX" -> extractOffice(path);
             case "HTML" -> extractHtml(path);
             case "PDF" -> extractPdf(path);
             case "DOCX" -> extractDocx(path);
-            default -> throw new IllegalArgumentException("Unsupported file type: " + fileType);
+            default -> readTextFile(path);
         };
 
         if (text == null || text.isBlank()) {
@@ -114,6 +115,19 @@ public final class DocumentExtractor {
             byte[] bytes = Files.readAllBytes(path);
             return new String(bytes, StandardCharsets.ISO_8859_1);
         }
+    }
+
+    private static String extractOffice(Path path) throws IOException {
+        try (InputStream input = Files.newInputStream(path);
+             var extractor = org.apache.poi.extractor.ExtractorFactory.createExtractor(input)) {
+            return extractor.getText();
+        }
+    }
+
+    public static String[] fileTypeFilters() {
+        return java.util.stream.Stream.concat(java.util.stream.Stream.of("All"),
+                SUPPORTED_EXTENSIONS.stream().map(ext -> detectFileType(Path.of("file." + ext)))
+                        .distinct().sorted()).toArray(String[]::new);
     }
 
     private static String extractHtml(Path path) throws IOException {

@@ -40,7 +40,7 @@ public class SearchPage extends JPanel implements RefreshablePage {
             IconFactory.createThemeAware(IconFactory.Kind.SLIDERS, 14));
     private final JPanel toolsBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
     private final JComboBox<String> fileTypeFilter = new JComboBox<>(
-            new String[]{"All", "TXT", "PDF", "DOCX", "CSV", "MD", "HTML"});
+            com.textsearch.services.DocumentExtractor.fileTypeFilters());
     private final JTextField docNameFilter = new JTextField(11);
     private final JTextField dateFromFilter = new JTextField(9);
     private final JComboBox<DocTargetItem> targetDocBox = new JComboBox<>();

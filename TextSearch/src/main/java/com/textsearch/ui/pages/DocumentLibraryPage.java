@@ -35,7 +35,7 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
 
     private final JTextField filterField = new JTextField(16);
     private final JComboBox<String> typeFilterBox = new JComboBox<>(
-            new String[]{"All", "TXT", "PDF", "DOCX", "CSV", "MD", "HTML"});
+            com.textsearch.services.DocumentExtractor.fileTypeFilters());
     private final JComboBox<String> categoryFilterBox = new JComboBox<>(
             new String[]{"All Categories", "Sample Documents", "User Uploaded"});
 
