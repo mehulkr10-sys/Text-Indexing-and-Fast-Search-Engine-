@@ -80,6 +80,10 @@ public final class SemanticSearch {
     }
 
     public List<Result> search(AIProvider provider, String query, int size, int overlap, int k, boolean hybrid, double weight) throws Exception {
+        return search(provider,query,size,overlap,k,hybrid,weight,Set.of());
+    }
+
+    public List<Result> search(AIProvider provider, String query, int size, int overlap, int k, boolean hybrid, double weight, Set<Long> scope) throws Exception {
         if (query.isBlank() || k < 1 || k > 100 || weight < 0 || weight > 1) throw new IllegalArgumentException("Invalid search options.");
         String model = identity(provider,size,overlap), key = model + "\n" + query;
         float[] embedding = cache.get(key);
@@ -88,13 +92,14 @@ public final class SemanticSearch {
             catch (IOException failure) {
                 if (!hybrid) throw failure;
                 return controller.getSearchService().executeSearch(SearchQueryOptions.defaults(query,SearchMode.ANY_WORD),false)
-                        .allHits().stream().limit(k).map(hit -> new Result(hit.document().id(),hit.document().name(),
+                        .allHits().stream().filter(hit -> scope.isEmpty() || scope.contains(hit.document().id())).limit(k).map(hit -> new Result(hit.document().id(),hit.document().name(),
                                 hit.document().filePath(),hit.snippet(),-1,0,hit.score(),"Keyword (AI unavailable)")).toList();
             }
         }
         final float[] vector = embedding;
         var best = new HashMap<Long,Result>();
         vectors.scan(model,vector.length,e -> {
+            if (!scope.isEmpty() && !scope.contains(e.id())) return;
             double score = cosine(vector,e.passage().vector());
             var previous = best.get(e.id());
             if (previous == null || previous.cosine() < score) best.put(e.id(),
@@ -112,6 +117,7 @@ public final class SemanticSearch {
             int i=0;
             for (var hit : controller.getSearchService().executeSearch(SearchQueryOptions.defaults(query,SearchMode.ANY_WORD),false).allHits()) {
                 var doc=hit.document();
+                if (!scope.isEmpty() && !scope.contains(doc.id())) continue;
                 var r=merged.get(doc.id());
                 double contribution=(1-weight)/(60 + ++i);
                 merged.put(doc.id(),r == null ? new Result(doc.id(),doc.name(),doc.filePath(),hit.snippet(),-1,0,contribution,"Keyword") :

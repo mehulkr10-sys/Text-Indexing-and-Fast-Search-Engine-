@@ -44,6 +44,8 @@ public class MainFrame extends JFrame {
 
     private DashboardPage dashboardPage;
     private SearchPage searchPage;
+    private AIWorkspace aiWorkspace;
+    public AIWorkspace aiWorkspace() { return aiWorkspace; }
     private String currentPageKey = "Dashboard";
 
     public MainFrame(AppController controller) {
@@ -150,7 +152,8 @@ public class MainFrame extends JFrame {
         registerPage("Analytics", analyticsPage);
         registerPage("Settings", settingsPage);
         registerPage("About", aboutPage);
-        registerPage("AI", new AIWorkspace(controller));
+        aiWorkspace = new AIWorkspace(controller);
+        registerPage("AI", aiWorkspace);
     }
 
     private void registerPage(String key, JPanel panel) {

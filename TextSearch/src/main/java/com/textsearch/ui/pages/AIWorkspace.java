@@ -22,11 +22,15 @@ public final class AIWorkspace extends JPanel {
     private final JSpinner overlap = new JSpinner(new SpinnerNumberModel(160, 0, 4000, 32));
     private final JSpinner weight = new JSpinner(new SpinnerNumberModel(.5, .0, 1.0, .1));
     private SwingWorker<String, Void> task;
+    private final JTextField session = new JTextField("Study session");
+    private final ConversationRepository conversations;
+    private java.util.Set<Long> scope = java.util.Set.of();
 
     public AIWorkspace(AppController controller) {
         super(new BorderLayout(8, 8));
         this.controller = controller;
         this.search = new SemanticSearch(controller);
+        conversations = new ConversationRepository(controller.getDatabaseManager());
         setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
         JPanel config = new JPanel(new GridLayout(0, 2, 8, 6));
         field(config, "Provider", backend);
@@ -35,6 +39,7 @@ public final class AIWorkspace extends JPanel {
         field(config, "Session API key", key);
         field(config, "Timeout (seconds)", timeout);
         field(config, "Question", question);
+        field(config, "Conversation name", session);
         JPanel chunks = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         chunks.add(chunkSize); chunks.add(new JLabel("Overlap")); chunks.add(overlap);
         field(config, "Chunk size (characters)", chunks);
@@ -80,7 +85,57 @@ public final class AIWorkspace extends JPanel {
         JButton stop = new JButton("Stop");
         stop.addActionListener(e -> { if (task != null) task.cancel(true); });
         actions.add(stop);
-        add(actions, BorderLayout.SOUTH);
+        var extra = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton ask = new JButton("Ask documents");
+        ask.addActionListener(e -> askDocuments());
+        extra.add(ask);
+        JButton select = new JButton("Choose documents");
+        select.addActionListener(e -> selectDocuments(select));
+        extra.add(select);
+        JButton summarize=new JButton("Summarize");
+        summarize.addActionListener(e -> {
+            if(scope.size()!=1) { output.setText("Choose one document to summarize."); return; }
+            var style=(DocumentSummaries.Style)JOptionPane.showInputDialog(this,"Summary format","Document summary",
+                    JOptionPane.PLAIN_MESSAGE,null,DocumentSummaries.Style.values(),DocumentSummaries.Style.Short);
+            if(style==null || !consent("send the selected document in chunks for summarization")) return;
+            var provider=provider();
+            String model=backend.getSelectedItem()+"/"+chat.getText();
+            long id=scope.iterator().next();
+            run(() -> {
+                var doc=new com.textsearch.repositories.DocumentRepository(controller.getDatabaseManager()).findById(id).orElseThrow();
+                return new DocumentSummaries(controller.getDatabaseManager()).summarize(provider,model,doc,style);
+            });
+        });
+        extra.add(summarize);
+        JButton history = new JButton("History");
+        history.addActionListener(e -> {
+            String name=session.getText().strip();
+            run(() -> "Sessions: " + String.join(", ",conversations.sessions()) + "\n\n" + conversations.transcript(name,1000));
+        });
+        extra.add(history);
+        JButton clear=new JButton("Clear chat");
+        clear.addActionListener(e -> {
+            String name=session.getText().strip();
+            if (JOptionPane.showConfirmDialog(this,"Clear conversation " + name + "?","Clear conversation",
+                    JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION) run(() -> { conversations.clear(name); return "Conversation cleared."; });
+        });
+        extra.add(clear);
+        JButton copy=new JButton("Copy");
+        copy.addActionListener(e -> Toolkit.getDefaultToolkit().getSystemClipboard().setContents(
+                new java.awt.datatransfer.StringSelection(output.getText()),null));
+        extra.add(copy);
+        JButton export=new JButton("Export text");
+        export.addActionListener(e -> {
+            var chooser=new JFileChooser();
+            if (chooser.showSaveDialog(this)!=JFileChooser.APPROVE_OPTION) return;
+            var file=chooser.getSelectedFile().toPath();
+            String text=output.getText();
+            run(() -> { java.nio.file.Files.writeString(file,text,java.nio.file.StandardOpenOption.CREATE_NEW); return text; });
+        });
+        extra.add(export);
+        var controls = new JPanel(new GridLayout(0,1));
+        controls.add(actions); controls.add(extra);
+        add(controls, BorderLayout.SOUTH);
         backend.addActionListener(e -> {
             var selected = (HttpAIProvider.Backend) backend.getSelectedItem();
             chat.setText(switch (selected) { case Gemini -> "gemini-2.5-flash"; case OpenAI -> "gpt-4o-mini"; default -> "qwen2.5:1.5b"; });
@@ -103,10 +158,62 @@ public final class AIWorkspace extends JPanel {
                         "External AI provider", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
     }
 
+    private void selectDocuments(JButton button) {
+        new SwingWorker<java.util.List<com.textsearch.models.DocumentRecord>,Void>() {
+            protected java.util.List<com.textsearch.models.DocumentRecord> doInBackground() throws Exception {
+                return controller.getDocumentService().getAllDocuments();
+            }
+            protected void done() {
+                try {
+                    var docs=get();
+                    var list=new JList<>(docs.stream().map(d -> d.category()+" / "+d.name()).toArray(String[]::new));
+                    list.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+                    if (JOptionPane.showConfirmDialog(AIWorkspace.this,new JScrollPane(list),"Select documents (empty = entire collection)",
+                            JOptionPane.OK_CANCEL_OPTION)==JOptionPane.OK_OPTION) {
+                        var selected=new java.util.HashSet<Long>();
+                        for(int i:list.getSelectedIndices()) selected.add(docs.get(i).id());
+                        scope=java.util.Set.copyOf(selected);
+                        button.setText(scope.isEmpty()?"Choose documents":scope.size()+" selected");
+                    }
+                } catch(Exception ex) { output.setText(ex.getMessage()); }
+            }
+        }.execute();
+    }
+
+    private void askDocuments() {
+        if (!consent("send the question, recent conversation and retrieved document passages")) return;
+        var provider=provider();
+        String query=question.getText().strip(), name=session.getText().strip();
+        if (name.isEmpty() || query.isEmpty()) { output.setText("Enter a question and conversation name."); return; }
+        int size=(int)chunkSize.getValue(), shared=(int)overlap.getValue();
+        double mix=(double)weight.getValue();
+        var selected=scope;
+        run(() -> {
+            String history=conversations.transcript(name,3);
+            if(history.length()>4500) history=history.substring(history.length()-4500);
+            var results=search.search(provider,query,size,shared,5,true,mix,selected);
+            var answer=new GroundedAnswers().answer(provider,query,history,results);
+            var text=new StringBuilder(answer.text());
+            for(int i=0;i<answer.sources().size();i++) {
+                var r=answer.sources().get(i);
+                text.append("\n[S").append(i+1).append("] ").append(r.name()).append(" • ").append(r.path());
+                if (r.ordinal()>=0) text.append(" • passage ").append(r.ordinal()+1);
+            }
+            conversations.append(name,query,text.toString());
+            return text.toString();
+        });
+    }
+
     private AIProvider provider() {
         return new HttpAIProvider((HttpAIProvider.Backend) backend.getSelectedItem(), chat.getText(),
                 embedding.getText(), new String(key.getPassword()), Duration.ofSeconds((Integer) timeout.getValue()));
     }
+
+    public AIProvider overviewProvider() {
+        return consent("send the query and displayed result snippets") ? provider() : null;
+    }
+
+    public void followUp(String text) { question.setText(text); question.requestFocusInWindow(); }
 
     private void run(Callable<String> operation) {
         if (task != null && !task.isDone()) return;

@@ -12,7 +12,7 @@ import java.util.Set;
  * and non-destructive migrations from earlier database versions.
  */
 public final class SchemaMigrator {
-    public static final int CURRENT_SCHEMA_VERSION = 3;
+    public static final int CURRENT_SCHEMA_VERSION = 4;
 
     private SchemaMigrator() {
     }
@@ -58,6 +58,22 @@ public final class SchemaMigrator {
             }
         }
         if (version < 3) migrateVectors(conn);
+        if (version < 4) {
+            boolean autoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try (var st = conn.createStatement()) {
+                st.execute("CREATE TABLE conversation_turns(id INTEGER PRIMARY KEY, session TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL)");
+                st.execute("CREATE INDEX turns_by_session ON conversation_turns(session,id)");
+                st.execute("""
+                        CREATE TABLE document_summaries(document_id INTEGER REFERENCES documents(id) ON DELETE CASCADE,
+                        hash TEXT NOT NULL, style TEXT NOT NULL, model TEXT NOT NULL, summary TEXT NOT NULL,
+                        PRIMARY KEY(document_id,style,model))
+                        """);
+                setUserVersion(conn, 4);
+                conn.commit();
+            } catch (SQLException error) { conn.rollback(); throw error; }
+            finally { conn.setAutoCommit(autoCommit); }
+        }
     }
 
     private static void migrateVectors(Connection conn) throws SQLException {

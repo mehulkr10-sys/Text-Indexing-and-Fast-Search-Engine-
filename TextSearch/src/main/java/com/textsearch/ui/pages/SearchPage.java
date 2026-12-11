@@ -27,6 +27,11 @@ import java.util.List;
 public class SearchPage extends JPanel implements RefreshablePage {
     private final AppController controller;
     private final MainFrame mainFrame;
+    private final JTextArea overview = new JTextArea(4, 40);
+    private final JScrollPane overviewScroll = new JScrollPane(overview);
+    private SwingWorker<String,Void> overviewTask;
+    private String resultQuery = "";
+    private long searchGeneration;
 
     // Header: logo on left + horizontal pill search bar
     private final PillSearchBar searchBar = new PillSearchBar(42, true);
@@ -219,6 +224,22 @@ public class SearchPage extends JPanel implements RefreshablePage {
         spellingBanner.setOpaque(false);
         spellingBanner.setVisible(false);
         metaBar.add(metricsLabel, BorderLayout.NORTH);
+        JPanel aiPanel = new JPanel(new BorderLayout());
+        JPanel overviewTools = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton generate = new JButton("Generate AI overview");
+        generate.addActionListener(e -> generateOverview());
+        overviewTools.add(generate);
+        JButton collapse = new JButton("Show / hide");
+        collapse.addActionListener(e -> overviewScroll.setVisible(!overviewScroll.isVisible()));
+        overviewTools.add(collapse);
+        JButton follow = new JButton("Ask follow-up");
+        follow.addActionListener(e -> { mainFrame.navigateTo("AI"); mainFrame.aiWorkspace().followUp(resultQuery); });
+        overviewTools.add(follow);
+        overview.setLineWrap(true); overview.setWrapStyleWord(true); overview.setEditable(false);
+        overviewScroll.setVisible(false);
+        aiPanel.add(overviewTools,BorderLayout.NORTH);
+        aiPanel.add(overviewScroll,BorderLayout.CENTER);
+        metaBar.add(aiPanel, BorderLayout.CENTER);
         metaBar.add(spellingBanner, BorderLayout.SOUTH);
 
         // Results List (Google-style clean items)
@@ -391,6 +412,11 @@ public class SearchPage extends JPanel implements RefreshablePage {
                 controller.getSettings().maxSearchResults()
         );
 
+        long generation=++searchGeneration;
+        if (overviewTask!=null) overviewTask.cancel(true);
+        overviewScroll.setVisible(false);
+        overview.setText("");
+        lastResponse=null;
         mainFrame.setBusy(true, "Searching...");
         new SwingWorker<SearchResponse, Void>() {
             @Override
@@ -400,14 +426,42 @@ public class SearchPage extends JPanel implements RefreshablePage {
 
             @Override
             protected void done() {
+                if (generation!=searchGeneration) return;
                 mainFrame.setBusy(false, "Ready");
                 try {
+                    resultQuery=q;
                     renderResponse(get());
                 } catch (Exception ex) {
                     ToastNotification.show(mainFrame, "Search error: " + ex.getMessage(), ToastNotification.Level.ERROR);
                 }
             }
         }.execute();
+    }
+
+    private void generateOverview() {
+        if(lastResponse==null || lastResponse.pageHits().isEmpty()) return;
+        var provider=mainFrame.aiWorkspace().overviewProvider();
+        if(provider==null) return;
+        if(overviewTask!=null) overviewTask.cancel(true);
+        var evidence=lastResponse.pageHits().stream().limit(5).map(h -> new com.textsearch.ai.SemanticSearch.Result(
+                h.document().id(),h.document().name(),h.document().filePath(),h.snippet(),-1,0,h.score(),"Keyword")).toList();
+        String query=resultQuery;
+        overview.setText("Generating overview…");
+        overviewScroll.setVisible(true);
+        overviewTask=new SwingWorker<>() {
+            protected String doInBackground() throws Exception {
+                var answer=new com.textsearch.ai.GroundedAnswers().answer(provider,query,"",evidence);
+                var text=new StringBuilder(answer.text());
+                for(int i=0;i<answer.sources().size();i++) text.append("\n[S").append(i+1).append("] ").append(answer.sources().get(i).name());
+                return text.toString();
+            }
+            protected void done() {
+                if(isCancelled() || overviewTask!=this) return;
+                try { overview.setText(get()); } catch(Exception ex) { overview.setText("AI overview unavailable: "+ex.getMessage()); }
+                overview.setCaretPosition(0);
+            }
+        };
+        overviewTask.execute();
     }
 
     private void renderResponse(SearchResponse resp) {
