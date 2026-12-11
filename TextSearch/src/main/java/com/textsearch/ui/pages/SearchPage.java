@@ -128,6 +128,7 @@ public class SearchPage extends JPanel implements RefreshablePage {
         barWrap.setMaximumSize(new Dimension(740, 44));
         barWrap.setPreferredSize(new Dimension(680, 44));
         barWrap.add(searchBar, BorderLayout.WEST);
+        barWrap.add(new VoiceButton(searchBar::setText),BorderLayout.EAST);
 
         searchRow.add(compactLogo, BorderLayout.WEST);
         searchRow.add(barWrap, BorderLayout.CENTER);

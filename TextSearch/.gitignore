@@ -1,4 +1,6 @@
 target/
+.voice-env/
+__pycache__/
 data/
 exports/
 backups/

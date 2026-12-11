@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
  * 5. Optional lightweight English stemming
  */
 public class TextPreprocessor {
-    private static final Pattern TOKEN_PATTERN = Pattern.compile("[\\p{L}\\p{N}]+");
+    private static final Pattern TOKEN_PATTERN = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*");
     private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
     private static final Set<String> DEFAULT_STOP_WORDS = loadDefaultStopWords();
 

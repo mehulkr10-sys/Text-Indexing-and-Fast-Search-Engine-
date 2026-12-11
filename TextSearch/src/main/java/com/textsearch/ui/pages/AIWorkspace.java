@@ -39,6 +39,7 @@ public final class AIWorkspace extends JPanel {
         field(config, "Session API key", key);
         field(config, "Timeout (seconds)", timeout);
         field(config, "Question", question);
+        field(config, "Voice input",new com.textsearch.ui.components.VoiceButton(question::setText));
         field(config, "Conversation name", session);
         JPanel chunks = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         chunks.add(chunkSize); chunks.add(new JLabel("Overlap")); chunks.add(overlap);

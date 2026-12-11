@@ -25,7 +25,8 @@ import java.util.Set;
 public final class DocumentExtractor {
     public static final Set<String> SUPPORTED_EXTENSIONS = Set.of(
             "txt", "pdf", "docx", "csv", "md", "markdown", "html", "htm",
-            "json", "xml", "java", "py", "js", "ts", "sql", "c", "cpp", "h", "xlsx", "pptx"
+            "json", "xml", "java", "py", "js", "ts", "sql", "c", "cpp", "h", "xlsx", "pptx",
+            "png", "jpg", "jpeg", "bmp", "tif", "tiff"
     );
     private static final long MAX_FILE_SIZE_BYTES = 50L * 1024L * 1024L;
 
@@ -89,6 +90,7 @@ public final class DocumentExtractor {
             case "HTML" -> extractHtml(path);
             case "PDF" -> extractPdf(path);
             case "DOCX" -> extractDocx(path);
+            case "PNG", "JPG", "JPEG", "BMP", "TIF", "TIFF" -> OcrService.read(path);
             default -> readTextFile(path);
         };
 
@@ -152,7 +154,18 @@ public final class DocumentExtractor {
             stripper.setSortByPosition(true);
             String text = stripper.getText(doc);
             if (pages > 0 && (text == null || text.isBlank())) {
-                throw new IOException("No extractable text found (PDF appears to be scanned images; OCR is not enabled).");
+                int maxPages = Math.max(1,Integer.getInteger("indexora.ocr.maxPages",40));
+                if(pages>maxPages) throw new IOException("Scanned PDF exceeds OCR page limit of "+maxPages);
+                int dpi=Math.max(72, Math.min(Integer.getInteger("indexora.ocr.dpi",150),300));
+                var renderer=new org.apache.pdfbox.rendering.PDFRenderer(doc);
+                var result=new StringBuilder();
+                for(int i=0;i<pages;i++) {
+                    var box=doc.getPage(i).getCropBox();
+                    if(box.getWidth()*box.getHeight()*dpi*dpi/(72.0*72.0)>16000000) throw new IOException("Scanned page exceeds OCR pixel limit.");
+                    var page=renderer.renderImageWithDPI(i,dpi,org.apache.pdfbox.rendering.ImageType.GRAY);
+                    try { result.append(OcrService.recognize(page)).append('\n'); } finally { page.flush(); }
+                }
+                return result.toString();
             }
             return text;
         } catch (InvalidPasswordException ex) {
