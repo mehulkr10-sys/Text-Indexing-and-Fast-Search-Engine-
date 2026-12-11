@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indexora AI | Local search</title>
+<style>
+:root{font:16px system-ui;color:#151515;background:#f5f5f5}main{max-width:52rem;margin:6vh auto;padding:1.5rem}
+h1{font-size:2.8rem;margin-bottom:.4rem}h1 span{color:#b94600}form{display:flex;gap:.5rem;margin:2rem 0}
+input,button{font:inherit;padding:.65rem;border:1px solid #bbb;border-radius:.5rem}input{flex:1;min-width:0}
+button{cursor:pointer;background:white}form button{background:#ff781f;color:#151515}article{background:white;padding:1rem;margin:1rem 0;border-radius:.7rem}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}#status{font-variant-numeric:tabular-nums}
+</style>
+<main><h1>Indexora <span>AI</span></h1><p>Search your local document library.</p>
+<form><input id="query" aria-label="Search documents" required autofocus><button>Search</button></form>
+<button id="analytics">Library analytics</button><p id="status" role="status"></p><section id="results"></section></main>
+<script src="/app.js"></script></html>

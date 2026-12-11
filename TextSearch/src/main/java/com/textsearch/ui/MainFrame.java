@@ -44,6 +44,7 @@ public class MainFrame extends JFrame {
 
     private DashboardPage dashboardPage;
     private SearchPage searchPage;
+    private com.textsearch.services.BrowserInterface browser;
     private AIWorkspace aiWorkspace;
     public AIWorkspace aiWorkspace() { return aiWorkspace; }
     private String currentPageKey = "Dashboard";
@@ -90,6 +91,7 @@ public class MainFrame extends JFrame {
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
+                if (browser != null) browser.close();
                 try {
                     controller.close();
                 } catch (Exception ex) {
@@ -186,6 +188,16 @@ public class MainFrame extends JFrame {
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         right.setOpaque(false);
+        JButton localBrowser = new JButton("Local browser");
+        localBrowser.addActionListener(e -> {
+            try {
+                if (browser == null) browser = new com.textsearch.services.BrowserInterface(controller);
+                Desktop.getDesktop().browse(browser.address());
+            } catch (Exception ex) {
+                ToastNotification.show(this, ex.getMessage(), ToastNotification.Level.ERROR);
+            }
+        });
+        right.add(localBrowser);
         right.add(progressBar);
         right.add(themeToggleBtn);
 
