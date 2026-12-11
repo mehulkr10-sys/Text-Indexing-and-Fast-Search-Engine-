@@ -9,8 +9,8 @@ import java.awt.*;
  * Two-tone TextSearch wordmark ("Text" in black/white + "Search" in primary orange #FF781F).
  */
 public class BrandWordmark extends JPanel {
-    private final JLabel textPart = new JLabel("Text");
-    private final JLabel searchPart = new JLabel("Search");
+    private final JLabel textPart = new JLabel("Indexora ");
+    private final JLabel searchPart = new JLabel("AI");
     private final boolean forceWhiteLeft;
 
     public BrandWordmark(float fontSize, boolean forceWhiteLeft) {

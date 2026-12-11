@@ -1,6 +1,6 @@
 # Indexora AI implementation status
 
-The pre-upgrade checkpoint is `checkpoint/pre-indexora` at `ba87d9e`. The application uses Java 17, Swing, SQLite schema v3, Maven Shade and the existing custom keyword index. The packaged entry point is `TextSearch/target/textsearch-1.0.jar`.
+The pre-upgrade checkpoint is `checkpoint/pre-indexora` at `ba87d9e`. The application uses Java 17, Swing, SQLite schema v4, Maven Shade and the existing custom keyword index. The packaged entry point is `TextSearch/target/textsearch-1.0.jar`.
 
 | Phase | Status | Implementation and verification plan |
 | --- | --- | --- |
@@ -13,4 +13,4 @@ The pre-upgrade checkpoint is `checkpoint/pre-indexora` at `ba87d9e`. The applic
 | 7 | Tesseract image and scanned PDF extraction, optional Vosk microphone input, and Hindi combining marks implemented. Live OCR and microphone checks, language filters and OCR editing pending. | Integrate optional OCR and speech recognition. Test missing installations, Hindi tokenization and language filters. |
 | 8 | Interactive keyword graph with PNG export and optional Brave local-plus-web search. Personalization and semantic graph edges pending. | Build bounded interactive knowledge graphs, explicit web search and local personalization. Verify provider consent and history controls. |
 | 9 | Optional token-protected loopback search, previews and analytics served by existing application services. Verified that requests without a token are refused. Browser AI overview and chat pending. | Serve a protected loopback browser UI over existing application services. Test input handling and access boundaries. |
-| 10 | Pending | Complete branding, navigation, settings, metrics, real benchmarks, 100-document corpus, setup scripts and manuals. Run clean tests, package and runtime smoke tests. |
+| 10 | Branding, manuals, setup scripts and 100-document corpus delivered. 29 tests passed and the packaged Swing window launched with a temporary database. Expanded benchmarks, consolidated settings and Windows installer remain open. | Complete branding, navigation, settings, metrics, real benchmarks, 100-document corpus, setup scripts and manuals. Run clean tests, package and runtime smoke tests. |

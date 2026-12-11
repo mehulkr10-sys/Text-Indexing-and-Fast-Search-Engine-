@@ -1,6 +1,8 @@
-# TextSearch
+# Indexora AI
 
-TextSearch is a Java desktop app for searching the contents of local documents. Import a folder of TXT, PDF, DOCX, CSV, Markdown, or HTML files and the app builds an inverted index that maps words to the documents where they appear. You can search for exact phrases, combine terms with Boolean operators, or use fuzzy search to find spelling variations.
+Indexora AI searches local documents with an inverted index, exact phrases, Boolean operators, fuzzy matching, and optional semantic and hybrid ranking. The library also supports watched folders, favorites, and comparisons between similar documents.
+
+See the [user guide](TextSearch/USER_GUIDE.md), [AI and accessibility setup](TextSearch/AI_SETUP.md), and [implementation status](IMPLEMENTATION_STATUS.md).
 
 ## Run locally
 

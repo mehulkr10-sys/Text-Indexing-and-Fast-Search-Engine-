@@ -6,8 +6,8 @@ import java.nio.file.Path;
  * Central application paths and constants.
  */
 public final class AppConfig {
-    public static final String APP_NAME = "TextSearch";
-    public static final String APP_SUBTITLE = "Text Indexing & Fast Search Engine";
+    public static final String APP_NAME = "Indexora AI";
+    public static final String APP_SUBTITLE = "Intelligent Text Indexing and Hybrid Search Engine";
     public static final String APP_VERSION = "1.0.0";
 
     public static final Path DATA_DIR = Path.of("data");

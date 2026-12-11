@@ -26,7 +26,7 @@ class SampleCorpusIntegrationTest {
         try (AppController controller = new AppController(dbPath)) {
             DocumentService.ImportReport report = controller.getDocumentService()
                     .importPaths(List.of(sampleDir), true);
-            assertTrue(report.importedCount() >= 55, "Expected >= 55 sample docs, got " + report.importedCount());
+            assertTrue(report.importedCount() >= 100, "Expected at least 100 sample docs, got " + report.importedCount());
             assertEquals(0, report.failedCount(), "Unexpected failures: " + report.errors());
             importedTotal = report.importedCount();
 

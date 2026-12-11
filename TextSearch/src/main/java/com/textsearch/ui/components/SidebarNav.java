@@ -20,7 +20,7 @@ public class SidebarNav extends JPanel {
     private final Map<String, NavItem> itemMap = new LinkedHashMap<>();
     private final ButtonGroup group = new ButtonGroup();
     private final JPanel itemsPanel = new JPanel();
-    private final JLabel brandLabel = new JLabel("TextSearch");
+    private final JLabel brandLabel = new JLabel("Indexora AI");
     private final JLabel subtitleLabel = new JLabel("Search Engine");
     private final JButton collapseBtn = new JButton();
 

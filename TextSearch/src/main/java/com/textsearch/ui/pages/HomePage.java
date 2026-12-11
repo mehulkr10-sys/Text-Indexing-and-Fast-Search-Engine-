@@ -26,7 +26,7 @@ public class HomePage extends JPanel implements RefreshablePage {
     private final MainFrame mainFrame;
 
     private final PillSearchBar searchBar = new PillSearchBar(50, true);
-    private final JLabel subtitleLabel = new JLabel("Find anything in your documents.");
+    private final JLabel subtitleLabel = new JLabel("Search smarter. Find faster. Understand deeper.");
     private final JButton searchActionBtn = new JButton("Search");
     private final JButton addDocsBtn = new JButton("Add Documents",
             IconFactory.createThemeAware(IconFactory.Kind.UPLOAD, 15));
