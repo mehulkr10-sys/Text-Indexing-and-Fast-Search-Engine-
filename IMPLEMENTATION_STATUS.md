@@ -1,0 +1,16 @@
+# Indexora AI implementation status
+
+The pre-upgrade checkpoint is `checkpoint/pre-indexora` at `ba87d9e`. The application uses Java 17, Swing, SQLite schema v1, Maven Shade and the existing custom keyword index. The packaged entry point is `TextSearch/target/textsearch-1.0.jar`.
+
+| Phase | Status | Implementation and verification plan |
+| --- | --- | --- |
+| 1 | Baseline verified (18 tests and shaded build passed) | Inspect repositories, services, search algorithms and UI entry points. Checkpoint and build the existing tests. |
+| 2 | In progress | Extend import formats and filters. Add compatible metadata migrations, favorites, duplicate comparison and recursive folder reconciliation. Exercise legacy databases and file changes in temporary folders. |
+| 3 | Pending | Implement configurable providers, session credentials, cancellation, model discovery and versioned SQLite vectors. Test with mock HTTP services. |
+| 4 | Pending | Add overlapping chunks, incremental embeddings, similarity retrieval, optional Qdrant and weighted hybrid ranking. Verify ordering and offline fallback. |
+| 5 | Pending | Ground chat, overview and hierarchical summaries in retrieved passages. Verify scopes, citations, streaming, history and exports. |
+| 6 | Pending | Implement grounded study exercises, scoring, classification and debounced suggestions. Test persistence and selection. |
+| 7 | Pending | Integrate optional OCR and speech recognition. Test missing installations, Hindi tokenization and language filters. |
+| 8 | Pending | Build bounded interactive knowledge graphs, explicit web search and local personalization. Verify provider consent and history controls. |
+| 9 | Pending | Serve a protected loopback browser UI over existing application services. Test input handling and access boundaries. |
+| 10 | Pending | Complete branding, navigation, settings, metrics, real benchmarks, 100-document corpus, setup scripts and manuals. Run clean tests, package and runtime smoke tests. |
