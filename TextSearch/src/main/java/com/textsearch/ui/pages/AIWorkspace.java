@@ -141,6 +141,18 @@ public final class AIWorkspace extends JPanel {
         var controls = new JPanel(new GridLayout(0,1));
         controls.add(actions); controls.add(extra);
         controls.add(sources);
+        var storage = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton qdrant = new JButton("Sync and use local Qdrant");
+        qdrant.addActionListener(e -> {
+            var provider = provider();
+            int size = (int) chunkSize.getValue(), shared = (int) overlap.getValue();
+            run(() -> "Qdrant synchronized " + search.synchronizeQdrant(provider, size, shared,
+                    Integer.getInteger("indexora.qdrant.port", 6333)) + " passages.");
+        });
+        JButton sqlite = new JButton("Use SQLite retrieval");
+        sqlite.addActionListener(e -> { search.useSQLite(); output.setText("SQLite retrieval selected."); });
+        storage.add(qdrant); storage.add(sqlite);
+        controls.add(storage);
         var difficulty=new JComboBox<>(new String[]{"Beginner","Intermediate","Advanced"});
         var format=new JComboBox<>(new String[]{"Practice quiz","Flashcards","Revision notes","Topic explanation","Concept comparison",
                 "Mind map","Short-answer questions","Long-answer questions","Exam questions"});

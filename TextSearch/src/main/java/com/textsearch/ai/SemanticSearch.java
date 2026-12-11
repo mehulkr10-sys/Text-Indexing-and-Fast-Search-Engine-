@@ -10,6 +10,8 @@ public final class SemanticSearch {
     public record Result(long id, String name, String path, String text, int ordinal, double cosine, double rank, String reason) {}
     private final AppController controller;
     private final VectorRepository vectors;
+    private volatile RemoteSnapshot remote;
+    private record RemoteSnapshot(QdrantIndex index, String model, int dimensions, String collection, String generation) {}
     private final Map<String,float[]> cache = Collections.synchronizedMap(new LinkedHashMap<>(32,.75f,true) {
         protected boolean removeEldestEntry(Map.Entry<String,float[]> entry) { return size() > 32; }
     });
@@ -49,6 +51,7 @@ public final class SemanticSearch {
     }
 
     public int index(AIProvider provider, int size, int overlap) throws Exception {
+        useSQLite();
         var repo = new DocumentRepository(controller.getDatabaseManager());
         List<Long> ids = controller.getDatabaseManager().execute(c -> {
             var result = new ArrayList<Long>();
@@ -79,6 +82,33 @@ public final class SemanticSearch {
         return updated;
     }
 
+    public int synchronizeQdrant(AIProvider provider, int size, int overlap, int port) throws Exception {
+        useSQLite();
+        String model = identity(provider, size, overlap);
+        int dimensions = provider.embed("dimension check").length;
+        var index = new QdrantIndex(port);
+        String collection = index.collection(controller.getDatabaseManager().getDbPath().toString(), model, dimensions);
+        String generation = UUID.randomUUID().toString();
+        index.ensure(collection, dimensions);
+        long afterId = -1;
+        int afterOrdinal = -1, count = 0;
+        while (true) {
+            var batch = new ArrayList<VectorRepository.Evidence>(32);
+            vectors.scan(model, dimensions, null, afterId, afterOrdinal, 32, batch::add);
+            if (batch.isEmpty()) break;
+            index.upsert(collection, generation, batch);
+            var last = batch.get(batch.size() - 1);
+            afterId = last.id();
+            afterOrdinal = last.ordinal();
+            count += batch.size();
+        }
+        if (count == 0) throw new IOException("Build the SQLite embedding index before synchronizing Qdrant.");
+        remote = new RemoteSnapshot(index, model, dimensions, collection, generation);
+        return count;
+    }
+
+    public void useSQLite() { remote = null; }
+
     public List<Result> search(AIProvider provider, String query, int size, int overlap, int k, boolean hybrid, double weight) throws Exception {
         return search(provider,query,size,overlap,k,hybrid,weight,Set.of());
     }
@@ -101,13 +131,23 @@ public final class SemanticSearch {
         }
         final float[] vector = embedding;
         var best = new HashMap<Long,Result>();
-        vectors.scan(model,vector.length,e -> {
+        java.util.function.Consumer<VectorRepository.Evidence> add = e -> {
             if (!scope.isEmpty() && !scope.contains(e.id())) return;
             double score = cosine(vector,e.passage().vector());
             var previous = best.get(e.id());
             if (previous == null || previous.cosine() < score) best.put(e.id(),
                     new Result(e.id(),e.name(),e.path(),e.passage().text(),e.ordinal(),score,score,"Semantic"));
-        });
+        };
+        var snapshot = remote;
+        if (snapshot != null && snapshot.model.equals(model) && snapshot.dimensions == vector.length) {
+            try {
+                var found = snapshot.index.query(snapshot.collection, snapshot.generation, vector, scope);
+                var ordinals = new LinkedHashMap<Long, Set<Integer>>();
+                for (var hit : found) ordinals.computeIfAbsent(hit.documentId(), ignored -> new HashSet<>()).add(hit.ordinal());
+                for (var item : ordinals.entrySet()) vectors.scan(model, vector.length, item.getKey(),
+                        e -> { if (item.getValue().contains(e.ordinal())) add.accept(e); });
+            } catch (IOException error) { vectors.scan(model, vector.length, add); }
+        } else vectors.scan(model,vector.length,add);
         var ranked = new PriorityQueue<Result>(Comparator.comparingDouble(Result::cosine).reversed().thenComparingLong(Result::id));
         ranked.addAll(best.values());
         var merged = new HashMap<Long,Result>();

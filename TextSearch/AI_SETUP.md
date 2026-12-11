@@ -13,6 +13,8 @@ ollama pull nomic-embed-text
 
 For **OpenAI** or **Gemini**, supply a session API key and model names available to your account. Keys stay in memory. Changing providers clears the key field. External providers may charge for requests according to your account terms.
 
+For optional Qdrant retrieval, run Qdrant locally on port 6333, build the SQLite embedding index, then choose **Sync and use local Qdrant** in the AI workspace. Sync again after changing indexed documents or models. **Use SQLite retrieval** switches back immediately. The Qdrant mode is scoped to the current application session and accepts loopback connections only.
+
 ## OCR and voice
 
 Run `setup-ocr.bat` to check Tesseract and its installed languages. Image imports and image-only PDFs use Tesseract. Set `-Dindexora.ocr.language=eng+hin` before the JAR argument for bilingual recognition after installing both language packs. The default rendering resolution is 150 DPI. The default scanned-PDF limit is 40 pages.

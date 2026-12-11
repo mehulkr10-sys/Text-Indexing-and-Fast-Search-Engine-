@@ -8,6 +8,33 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SemanticSearchTest {
+    @Test void synchronizesAndQueriesLoopbackQdrant(@TempDir Path temp) throws Exception {
+        var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        var requests = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        server.createContext("/", exchange -> {
+            var path = exchange.getRequestURI().getPath();
+            requests.add(exchange.getRequestMethod() + " " + path.substring(path.lastIndexOf('/')));
+            exchange.getRequestBody().readAllBytes();
+            String json = path.endsWith("/query")
+                    ? "{\"result\":{\"points\":[{\"payload\":{\"document\":1,\"ordinal\":0},\"score\":1}]}}"
+                    : "{\"result\":true}";
+            byte[] bytes = json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(exchange.getRequestMethod().equals("GET") ? 404 : 200, bytes.length);
+            try (var out = exchange.getResponseBody()) { out.write(bytes); }
+        });
+        server.start();
+        try (var app = new AppController(temp.resolve("qdrant.db"))) {
+            Path file = Files.writeString(temp.resolve("systems.txt"), "paging and memory tables");
+            app.getDocumentService().importPaths(List.of(file), true);
+            var search = new SemanticSearch(app);
+            var provider = new Mock();
+            search.index(provider, 128, 16);
+            assertEquals(1, search.synchronizeQdrant(provider, 128, 16, server.getAddress().getPort()));
+            assertEquals("systems.txt", search.search(provider, "memory", 128, 16, 1, false, .5).get(0).name());
+            assertTrue(requests.contains("PUT /points"));
+            assertTrue(requests.contains("POST /query"));
+        } finally { server.stop(0); }
+    }
     static final class Mock implements AIProvider {
         public List<String> models() { return List.of("mock"); }
         public String embeddingModel() { return "mock:v1"; }

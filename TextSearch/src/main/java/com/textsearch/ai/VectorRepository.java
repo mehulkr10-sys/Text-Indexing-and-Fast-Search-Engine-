@@ -53,13 +53,26 @@ public final class VectorRepository {
     }
 
     public void scan(String model, int dimensions, Consumer<Evidence> visitor) throws SQLException {
+        scan(model, dimensions, null, visitor);
+    }
+
+    void scan(String model, int dimensions, Long documentId, Consumer<Evidence> visitor) throws SQLException {
+        scan(model, dimensions, documentId, -1, -1, Integer.MAX_VALUE, visitor);
+    }
+
+    void scan(String model, int dimensions, Long documentId, long afterId, int afterOrdinal, int limit,
+              Consumer<Evidence> visitor) throws SQLException {
         db.execute(c -> {
-            try (var st = c.prepareStatement("""
+            String sql = """
                     SELECT d.id,d.name,d.file_path,v.ordinal,v.passage,v.vector FROM document_vectors v
                     JOIN documents d ON d.id=v.document_id AND d.sha256=v.content_hash
-                    WHERE v.model=? AND v.dimensions=? ORDER BY d.id,v.ordinal
-                    """)) {
+                    WHERE v.model=? AND v.dimensions=? AND (d.id,v.ordinal)>(?,?)
+                    """;
+            try (var st = c.prepareStatement(sql + (documentId == null ? "" : " AND d.id=?") + " ORDER BY d.id,v.ordinal LIMIT ?")) {
                 st.setString(1, model); st.setInt(2, dimensions);
+                st.setLong(3, afterId); st.setInt(4, afterOrdinal);
+                if (documentId != null) st.setLong(5, documentId);
+                st.setInt(documentId == null ? 5 : 6, limit);
                 try (var rs = st.executeQuery()) {
                     while (rs.next()) {
                         if (Thread.currentThread().isInterrupted()) throw new SQLException("Retrieval stopped.");
