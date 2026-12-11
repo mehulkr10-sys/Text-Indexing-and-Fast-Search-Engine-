@@ -33,6 +33,7 @@ public class SearchPage extends JPanel implements RefreshablePage {
     private String resultQuery = "";
     private long searchGeneration;
     private final JCheckBox personalize = new JCheckBox("Boost favorites and recent opens");
+    private final JCheckBox liveSearch = new JCheckBox("Search while typing");
 
     // Header: logo on left + horizontal pill search bar
     private final PillSearchBar searchBar = new PillSearchBar(42, true);
@@ -203,6 +204,7 @@ public class SearchPage extends JPanel implements RefreshablePage {
         toolsBar.add(rabinKarpCheck);
         toolsBar.add(clearFiltersBtn);
         toolsBar.add(personalize);
+        toolsBar.add(liveSearch);
         personalize.addActionListener(e -> {
             if (!searchBar.getText().isBlank()) executeSearch(1, false);
         });
@@ -340,7 +342,16 @@ public class SearchPage extends JPanel implements RefreshablePage {
         searchBar.setSuggestionProvider(text ->
                 controller.getSearchService().getAutocompleteSuggestions(text, 8));
         searchBar.setOnSearch(q -> executeSearch(1, true));
+        searchBar.setOnSettledInput(q -> {
+            if (liveSearch.isSelected() && !q.isBlank()) executeSearch(1, false);
+        });
         searchBar.setOnTextCleared(() -> {
+            searchGeneration++;
+            if (overviewTask != null) overviewTask.cancel(true);
+            lastResponse = null;
+            resultQuery = "";
+            overviewScroll.setVisible(false);
+            mainFrame.setBusy(false, "Ready");
             resultsListModel.clear();
             previewArea.setText("");
             previewMetaLabel.setText("Select a result to preview");

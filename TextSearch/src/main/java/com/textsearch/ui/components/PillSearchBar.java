@@ -25,6 +25,7 @@ public class PillSearchBar extends JPanel {
     private final JPopupMenu suggestionPopup = new JPopupMenu();
     private final Timer debounce = new Timer(220,e -> loadSuggestions());
     private SwingWorker<List<String>,Void> suggestionsTask;
+    private Consumer<String> onSettledInput;
 
     private boolean focused = false;
     private Function<String, List<String>> suggestionProvider;
@@ -133,6 +134,8 @@ public class PillSearchBar extends JPanel {
         this.onSearch = onSearch;
     }
 
+    public void setOnSettledInput(Consumer<String> listener) { onSettledInput = listener; }
+
     public void setOnTextCleared(Runnable onTextCleared) {
         this.onTextCleared = onTextCleared;
     }
@@ -173,6 +176,7 @@ public class PillSearchBar extends JPanel {
 
     private void loadSuggestions() {
         String text=inputField.getText();
+        if (onSettledInput != null && inputField.isFocusOwner()) onSettledInput.accept(text);
         if(suggestionsTask!=null) suggestionsTask.cancel(true);
         suggestionsTask=new SwingWorker<>() {
             protected List<String> doInBackground() { return suggestionProvider.apply(text); }
