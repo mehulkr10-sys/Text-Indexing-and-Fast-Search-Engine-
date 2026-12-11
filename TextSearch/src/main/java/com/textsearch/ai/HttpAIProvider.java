@@ -36,7 +36,7 @@ public final class HttpAIProvider implements AIProvider {
 
     public String embeddingModel() { return backend + "/" + embedding; }
 
-    private JsonNode request(String path, Object body) throws IOException, InterruptedException {
+    private HttpRequest buildRequest(String path, Object body) throws IOException {
         if (backend == Backend.Disabled) throw new IOException("AI is disabled. Choose an AI provider first.");
         var builder = HttpRequest.newBuilder(base.resolve(path)).timeout(timeout);
         if (backend == Backend.Gemini || backend == Backend.OpenAI) {
@@ -46,7 +46,11 @@ public final class HttpAIProvider implements AIProvider {
         }
         if (body != null) builder.header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body)));
-        var req = builder.build();
+        return builder.build();
+    }
+
+    private JsonNode request(String path, Object body) throws IOException, InterruptedException {
+        var req = buildRequest(path, body);
         for (int attempt = 0; ; attempt++) {
             var response = http.send(req, HttpResponse.BodyHandlers.ofString());
             int status = response.statusCode();
@@ -103,5 +107,68 @@ public final class HttpAIProvider implements AIProvider {
             if (!values.get(i).isNumber() || !Float.isFinite(vector[i])) throw new IOException("Invalid embedding value.");
         }
         return vector;
+    }
+
+    @Override
+    public String streamAnswer(String system, String prompt, java.util.function.Consumer<String> onText)
+            throws IOException, InterruptedException {
+        boolean gemini = backend == Backend.Gemini;
+        boolean ollama = backend == Backend.Ollama;
+        var req = buildRequest(gemini ? geminiPath(chat, "streamGenerateContent") + "?alt=sse"
+                        : ollama ? "api/chat" : "chat/completions",
+                gemini ? Map.of("systemInstruction", Map.of("parts", List.of(Map.of("text", system))),
+                        "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))))
+                        : Map.of("model", chat, "stream", true, "messages", List.of(
+                                Map.of("role", "system", "content", system), Map.of("role", "user", "content", prompt))));
+        var answer = new StringBuilder();
+        var subscription = new java.util.concurrent.atomic.AtomicReference<java.util.concurrent.Flow.Subscription>();
+        var response = http.sendAsync(req, info -> {
+            if (info.statusCode() / 100 != 2) return HttpResponse.BodySubscribers.replacing("");
+            return HttpResponse.BodySubscribers.fromLineSubscriber(new java.util.concurrent.Flow.Subscriber<String>() {
+                public void onSubscribe(java.util.concurrent.Flow.Subscription stream) {
+                    subscription.set(stream);
+                    stream.request(1);
+                }
+                public void onNext(String line) {
+                    try {
+                        if (ollama || line.startsWith("data:")) {
+                            String data = ollama ? line.strip() : line.substring(5).strip();
+                            if (!data.isEmpty() && !data.equals("[DONE]")) {
+                                var json = JSON.readTree(data);
+                                if (json.has("error")) throw new IOException("Provider reported a streaming error.");
+                                String fragment = json.at(gemini ? "/candidates/0/content/parts/0/text"
+                                        : ollama ? "/message/content" : "/choices/0/delta/content").asText();
+                                if (!fragment.isEmpty()) {
+                                    if (answer.length() + fragment.length() > 1_000_000) throw new IOException("Answer exceeds the output limit.");
+                                    answer.append(fragment);
+                                    onText.accept(fragment);
+                                }
+                            }
+                        }
+                        subscription.get().request(1);
+                    } catch (IOException error) {
+                        throw new java.io.UncheckedIOException(error);
+                    }
+                }
+                public void onError(Throwable error) {}
+                public void onComplete() {}
+            }, ignored -> answer.toString(), java.nio.charset.StandardCharsets.UTF_8, null);
+        });
+        try {
+            var completed = response.get(timeout.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
+            if (completed.statusCode() / 100 != 2) throw new IOException(backend + " returned HTTP " + completed.statusCode());
+            if (completed.body().isBlank()) throw new IOException("The provider returned no answer.");
+            return completed.body();
+        } catch (java.util.concurrent.TimeoutException timeoutError) {
+            throw new java.net.http.HttpTimeoutException("AI response exceeded the configured timeout.");
+        } catch (java.util.concurrent.ExecutionException error) {
+            throw new IOException("AI stream failed.", error.getCause());
+        } finally {
+            if (!response.isDone()) {
+                response.cancel(true);
+                var active = subscription.get();
+                if (active != null) active.cancel();
+            }
+        }
     }
 }
