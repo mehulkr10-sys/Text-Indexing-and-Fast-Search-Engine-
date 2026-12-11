@@ -97,6 +97,15 @@ public class SettingsPage extends JPanel implements RefreshablePage {
         sections.add(Box.createVerticalStrut(12));
         sections.add(dbCard);
         sections.add(Box.createVerticalStrut(12));
+        JPanel integrations = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        integrations.setBorder(BorderFactory.createTitledBorder("Integrations"));
+        for (var destination : java.util.Map.of("AI providers and models", "AI", "Folder monitoring and text correction", "Library",
+                "Web search credentials", "Web").entrySet()) {
+            var link = new JButton(destination.getKey());
+            link.addActionListener(event -> mainFrame.navigateTo(destination.getValue()));
+            integrations.add(link);
+        }
+        sections.add(integrations);
         sections.add(saveBar);
 
         JScrollPane scroll = new JScrollPane(sections);

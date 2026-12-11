@@ -82,7 +82,10 @@ class DocumentServiceAndBenchmarkTest {
             // Benchmark suite runs cleanly without errors
             BenchmarkService.SuiteReport bench = controller.getBenchmarkService().runSuite("java", "inverted index", 100);
             assertEquals(100, bench.documentCount());
-            assertEquals(8, bench.results().size());
+            assertEquals(9, bench.results().size());
+            var phraseCounts = bench.results().stream().filter(result -> result.category().equals("Exact Phrase Matching"))
+                    .map(result -> result.matchesFound()).distinct().toList();
+            assertEquals(1, phraseCounts.size(), "Phrase algorithms must find the same number of occurrences");
         }
     }
 }

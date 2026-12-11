@@ -8,3 +8,5 @@ Launch from the project folder with `java -jar target/textsearch-1.0.jar`. The d
 - Use **Knowledge graph** to explore relationships between recent documents and their frequent terms. Use **Local browser** in the status bar to open search, previews and analytics on your computer.
 
 See [AI setup](AI_SETUP.md) for model downloads, OCR languages and offline microphone configuration.
+
+On Windows, run `package-windows.bat` to generate a portable application image with a bundled Java runtime under `target/windows/IndexoraAI`. Use `package-windows.bat msi` on a build machine configured with a WiX version supported by its JDK. The Maven JAR remains available separately.

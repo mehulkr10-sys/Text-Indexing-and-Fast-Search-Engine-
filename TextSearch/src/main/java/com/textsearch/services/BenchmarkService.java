@@ -123,6 +123,18 @@ public class BenchmarkService {
                 }
         ));
 
+        results.add(measure("Exact Phrase Matching", "Naive Sliding Window",
+                "Compares each character in the pattern at every possible offset.", "O(N * L * M)", "O(1)",
+                docCount, Math.min(warmup, 3), Math.min(iterations, 15), () -> {
+                    int count = 0;
+                    for (String body : normalizedBodies) {
+                        for (int offset = 0; offset <= body.length() - normPhrase.length(); offset++) {
+                            if (body.regionMatches(offset, normPhrase, 0, normPhrase.length())) count++;
+                        }
+                    }
+                    return count;
+                }));
+
         // 3. Prefix search: Trie vs Linear Vocabulary Scan
         List<String> vocab = benchEngine.getIndex().getAllTerms();
         results.add(measure(

@@ -27,6 +27,7 @@ import java.awt.*;
  * benchmarks across equivalent algorithm pairs and plotting JFreeChart comparisons.
  */
 public class PerformanceAnalyticsPage extends JPanel implements RefreshablePage {
+    private BenchmarkService.SuiteReport lastReport;
     private final AppController controller;
     private final MainFrame mainFrame;
 
@@ -93,6 +94,9 @@ public class PerformanceAnalyticsPage extends JPanel implements RefreshablePage 
         controlBar.add(new JLabel("Dataset:"));
         controlBar.add(datasetBox);
         controlBar.add(runBtn);
+        var export = new JButton("Export CSV");
+        export.addActionListener(event -> exportBenchmark());
+        controlBar.add(export);
 
         top.add(title, BorderLayout.NORTH);
         top.add(controlBar, BorderLayout.CENTER);
@@ -173,6 +177,29 @@ public class PerformanceAnalyticsPage extends JPanel implements RefreshablePage 
         add(mainScroll, BorderLayout.CENTER);
     }
 
+    private void exportBenchmark() {
+        var report = lastReport;
+        if (report == null) { JOptionPane.showMessageDialog(this, "Run the benchmark suite first."); return; }
+        var chooser = new JFileChooser();
+        chooser.setSelectedFile(new java.io.File("indexora-benchmark.csv"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        var path = chooser.getSelectedFile().toPath();
+        new SwingWorker<Void, Void>() {
+            protected Void doInBackground() throws Exception {
+                var csv = new StringBuilder("Category,Algorithm,Inputs,Matches,Iterations,Mean microseconds\n");
+                for (var result : report.results()) csv.append(String.format(java.util.Locale.ROOT,
+                        "\"%s\",\"%s\",%d,%d,%d,%.6f%n", result.category(), result.algorithmName(),
+                        result.documentsSearched(), result.matchesFound(), result.measuredIterations(), result.averageTimeUs()));
+                java.nio.file.Files.writeString(path, csv, java.nio.file.StandardOpenOption.CREATE_NEW);
+                return null;
+            }
+            protected void done() {
+                try { get(); JOptionPane.showMessageDialog(PerformanceAnalyticsPage.this, "Saved " + path); }
+                catch (Exception failure) { JOptionPane.showMessageDialog(PerformanceAnalyticsPage.this, failure.getMessage()); }
+            }
+        }.execute();
+    }
+
     private void runBenchmarks() {
         DatasetOption opt = (DatasetOption) datasetBox.getSelectedItem();
         int syntheticCount = opt != null ? opt.syntheticCount() : 0;
@@ -210,6 +237,7 @@ public class PerformanceAnalyticsPage extends JPanel implements RefreshablePage 
     }
 
     private void renderReport(BenchmarkService.SuiteReport report) {
+        lastReport = report;
         docsCard.setStat(FormatUtils.formatNumber(report.documentCount()),
                 FormatUtils.formatNumber(report.uniqueTerms()) + " unique terms");
         buildTimeCard.setStat(report.indexBuildTimeMs() + " ms", "Full corpus indexing");
