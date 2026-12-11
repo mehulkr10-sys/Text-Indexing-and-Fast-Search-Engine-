@@ -63,7 +63,8 @@ public class MainFrame extends JFrame {
                 new SidebarNav.NavItem("History", "Search History", IconFactory.Kind.HISTORY, "Ctrl+5"),
                 new SidebarNav.NavItem("Analytics", "Analytics", IconFactory.Kind.ANALYTICS, "Ctrl+6"),
                 new SidebarNav.NavItem("Settings", "Settings", IconFactory.Kind.SETTINGS, "Ctrl+7"),
-                new SidebarNav.NavItem("About", "About", IconFactory.Kind.ABOUT, "Ctrl+8")
+                new SidebarNav.NavItem("About", "About", IconFactory.Kind.ABOUT, "Ctrl+8"),
+                new SidebarNav.NavItem("AI", "AI workspace", IconFactory.Kind.SEARCH, "")
         };
 
         sidebar = new SidebarNav(navItems, this::navigateTo);
@@ -149,6 +150,7 @@ public class MainFrame extends JFrame {
         registerPage("Analytics", analyticsPage);
         registerPage("Settings", settingsPage);
         registerPage("About", aboutPage);
+        registerPage("AI", new AIWorkspace(controller));
     }
 
     private void registerPage(String key, JPanel panel) {
