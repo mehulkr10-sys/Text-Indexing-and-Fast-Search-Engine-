@@ -68,6 +68,7 @@ public class DocumentService {
 
                 int wordCount = engine.getPreprocessor().rawTokens(extracted.body()).size();
                 String category = inferCategory(path, extracted.fileName());
+                if ("General".equals(category)) category=TopicClassifier.classify(extracted.fileName(),extracted.body());
                 List<String> tags = List.of(extracted.fileType().toLowerCase(Locale.ROOT), category.toLowerCase(Locale.ROOT));
                 var existingId = documentRepo.idAtPath(extracted.filePath());
                 var previous = existingId.isPresent() ? documentRepo.findById(existingId.get()) : Optional.<DocumentRecord>empty();

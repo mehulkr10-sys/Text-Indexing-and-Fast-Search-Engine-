@@ -20,4 +20,15 @@ class GroundedAnswersTest {
         assertEquals(GroundedAnswers.INSUFFICIENT,answers.answer(replying("Claim [S1]"),"q","",List.of()).text());
         assertEquals("Claim [S1]",answers.answer(replying("Claim [S1]"),"q","",evidence).text());
     }
+
+    @Test void studyQuizRequiresEvidenceAndValidAnswers() throws Exception {
+        String valid = """
+                {"question":"Which mechanism?", "choices":["Paging","Heap","Tree","Queue"], "answer":0,
+                 "explanation":"The passage describes paging.", "quote":"paging uses frames"}
+                """;
+        var assistant=new StudyAssistant();
+        assertEquals(0,assistant.quiz(replying(valid),"paging uses frames","Beginner").answer());
+        assertThrows(java.io.IOException.class,()->assistant.quiz(replying(valid),"unrelated passage","Advanced"));
+        assertEquals("Operating Systems",com.textsearch.services.TopicClassifier.classify("lecture","Kernel paging and segmentation."));
+    }
 }

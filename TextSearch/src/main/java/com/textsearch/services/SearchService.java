@@ -54,6 +54,8 @@ public class SearchService {
         try {
             if (queryText != null && !queryText.isBlank()) {
                 merged.addAll(historyRepo.findRecentUniqueQueries(queryText.trim(), 5));
+            } else {
+                merged.addAll(historyRepo.findTopKeywords(limit).keySet());
             }
         } catch (SQLException ignored) {
         }

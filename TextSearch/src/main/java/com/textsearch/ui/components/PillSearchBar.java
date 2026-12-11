@@ -23,6 +23,8 @@ public class PillSearchBar extends JPanel {
     private final JButton searchBtn = new JButton("Search");
     private final JLabel iconLabel = new JLabel();
     private final JPopupMenu suggestionPopup = new JPopupMenu();
+    private final Timer debounce = new Timer(220,e -> loadSuggestions());
+    private SwingWorker<List<String>,Void> suggestionsTask;
 
     private boolean focused = false;
     private Function<String, List<String>> suggestionProvider;
@@ -165,11 +167,24 @@ public class PillSearchBar extends JPanel {
             suggestionPopup.setVisible(false);
             return;
         }
-        String text = inputField.getText();
-        if (!onFocusOnly && text.trim().isEmpty()) {
-            // Show recent queries even when cleared while focused if available
-        }
-        List<String> suggestions = suggestionProvider.apply(text);
+        debounce.setRepeats(false);
+        debounce.restart();
+    }
+
+    private void loadSuggestions() {
+        String text=inputField.getText();
+        if(suggestionsTask!=null) suggestionsTask.cancel(true);
+        suggestionsTask=new SwingWorker<>() {
+            protected List<String> doInBackground() { return suggestionProvider.apply(text); }
+            protected void done() {
+                if(isCancelled() || !inputField.isFocusOwner() || !text.equals(inputField.getText()) || !isShowing()) return;
+                try { displaySuggestions(text,get()); } catch(Exception error) { suggestionPopup.setVisible(false); }
+            }
+        };
+        suggestionsTask.execute();
+    }
+
+    private void displaySuggestions(String text,List<String> suggestions) {
         suggestionPopup.removeAll();
         if (suggestions == null || suggestions.isEmpty()) {
             suggestionPopup.setVisible(false);
