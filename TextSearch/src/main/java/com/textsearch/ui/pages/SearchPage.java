@@ -246,6 +246,9 @@ public class SearchPage extends JPanel implements RefreshablePage {
         JButton copy = new JButton("Copy overview");
         copy.addActionListener(e -> overview.copy());
         overviewTools.add(copy);
+        JButton recent = new JButton("Recent documents");
+        recent.addActionListener(e -> showRecentDocuments());
+        overviewTools.add(recent);
         overview.setLineWrap(true); overview.setWrapStyleWord(true); overview.setEditable(false);
         overviewScroll.setVisible(false);
         aiPanel.add(overviewTools,BorderLayout.NORTH);
@@ -459,6 +462,38 @@ public class SearchPage extends JPanel implements RefreshablePage {
                 } catch (Exception ex) {
                     ToastNotification.show(mainFrame, "Search error: " + ex.getMessage(), ToastNotification.Level.ERROR);
                 }
+            }
+        }.execute();
+    }
+
+    private void showRecentDocuments() {
+        new SwingWorker<List<DocumentRecord>, Void>() {
+            protected List<DocumentRecord> doInBackground() throws Exception {
+                return controller.getDocumentService().getRecentDocuments(10);
+            }
+            protected void done() {
+                try {
+                    var docs = get();
+                    if (docs.isEmpty()) { JOptionPane.showMessageDialog(SearchPage.this, "Import documents to see them here."); return; }
+                    var names = docs.stream().map(DocumentRecord::name).toArray(String[]::new);
+                    var list = new JList<>(names);
+                    list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+                    list.setSelectedIndex(0);
+                    if (JOptionPane.showConfirmDialog(SearchPage.this, new JScrollPane(list), "Recently added documents",
+                            JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION && list.getSelectedIndex() >= 0) {
+                        var document = docs.get(list.getSelectedIndex());
+                        new SwingWorker<Void, Void>() {
+                            protected Void doInBackground() throws Exception {
+                                controller.getDocumentService().openOriginalDocument(document);
+                                new com.textsearch.repositories.DocumentActivityRepository(controller.getDatabaseManager()).opened(document.id());
+                                return null;
+                            }
+                            protected void done() {
+                                try { get(); } catch (Exception failure) { JOptionPane.showMessageDialog(SearchPage.this, failure.getMessage()); }
+                            }
+                        }.execute();
+                    }
+                } catch (Exception failure) { JOptionPane.showMessageDialog(SearchPage.this, failure.getMessage()); }
             }
         }.execute();
     }

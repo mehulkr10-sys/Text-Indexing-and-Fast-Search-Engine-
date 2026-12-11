@@ -21,6 +21,15 @@ import java.util.Set;
 public class SearchService {
     private final SearchEngine engine;
     private final SearchHistoryRepository historyRepo;
+    private static final Map<String, String> RELATED_TERMS = Map.ofEntries(
+            Map.entry("memory management", "virtual memory paging"),
+            Map.entry("virtual memory", "address translation"),
+            Map.entry("machine learning", "model training"),
+            Map.entry("hash table", "hash map"),
+            Map.entry("hash map", "hash table"),
+            Map.entry("full text search", "inverted index"),
+            Map.entry("optical character recognition", "ocr"),
+            Map.entry("retrieval augmented generation", "rag"));
 
     public SearchService(SearchEngine engine, SearchHistoryRepository historyRepo) {
         this.engine = engine;
@@ -48,6 +57,10 @@ public class SearchService {
 
     public List<String> getAutocompleteSuggestions(String queryText, int limit) {
         Set<String> merged = new LinkedHashSet<>();
+        if (queryText != null) {
+            String related = RELATED_TERMS.get(queryText.strip().toLowerCase(java.util.Locale.ROOT));
+            if (related != null) merged.add(related);
+        }
         // Trie prefix suggestions for current word
         merged.addAll(engine.autocomplete(queryText, limit));
         // History suggestions matching prefix
