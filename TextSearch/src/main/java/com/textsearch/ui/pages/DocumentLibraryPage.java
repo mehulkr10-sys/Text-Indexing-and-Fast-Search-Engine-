@@ -37,6 +37,8 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
     private java.util.Map<Long, DocumentActivityRepository.Activity> activityById = java.util.Map.of();
     private final JComboBox<String> collection = new JComboBox<>(new String[]{"All documents", "Favorites", "Recently opened"});
     private int refreshGeneration;
+    private final JComboBox<String> language = new JComboBox<>(new String[]{"All scripts", "Latin", "Devanagari", "Other"});
+    private java.util.Map<Long, String> documentScripts = java.util.Map.of();
 
     private final JTextField filterField = new JTextField(16);
     private final JComboBox<String> typeFilterBox = new JComboBox<>(
@@ -138,6 +140,24 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
         menu.add("Add selected to favorites").addActionListener(e -> favoriteSelected(true));
         menu.add("Remove selected from favorites").addActionListener(e -> favoriteSelected(false));
         menu.add("Open containing folder").addActionListener(e -> openLocation());
+        menu.add("Correct extracted text…").addActionListener(e -> {
+            var selected = getSelectedDocuments();
+            if (selected.size() != 1) {
+                JOptionPane.showMessageDialog(mainFrame, "Select a single document.");
+                return;
+            }
+            var doc = selected.get(0);
+            var editor = new JTextArea(doc.body(), 22, 65);
+            editor.setLineWrap(true); editor.setWrapStyleWord(true); editor.setCaretPosition(0);
+            if (JOptionPane.showConfirmDialog(mainFrame, new JScrollPane(editor),
+                    "Correct extracted text", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+                String updated = editor.getText();
+                runLibraryAction(() -> {
+                    controller.getDocumentService().correctExtractedText(doc.id(), updated);
+                    controller.notifyDataChanged();
+                });
+            }
+        });
         menu.add("Exact duplicate locations…").addActionListener(e -> {
             new SwingWorker<List<String>, Void>() {
                 protected List<String> doInBackground() throws Exception {
@@ -199,6 +219,8 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
         filters.add(typeFilterBox);
         filters.add(new JLabel("Category:"));
         filters.add(categoryFilterBox);
+        filters.add(language);
+        language.addActionListener(e -> applyFilters());
 
         toolbarCard.add(actions, BorderLayout.NORTH);
         toolbarCard.add(filters, BorderLayout.SOUTH);
@@ -639,6 +661,7 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
         String cat = (String) categoryFilterBox.getSelectedItem();
 
         filteredDocs = allDocs.stream().filter(d -> {
+            if (language.getSelectedIndex() > 0 && !language.getSelectedItem().equals(documentScripts.get(d.id()))) return false;
             var state = activityById.get(d.id());
             if (collection.getSelectedIndex() == 1 && (state == null || !state.favorite())) return false;
             if (collection.getSelectedIndex() == 2 && (state == null || state.openCount() == 0)) return false;
@@ -689,10 +712,14 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
         int generation = ++refreshGeneration;
         new SwingWorker<List<DocumentRecord>, Void>() {
             private java.util.Map<Long, DocumentActivityRepository.Activity> snapshot;
+            private java.util.Map<Long, String> scripts;
             @Override
             protected List<DocumentRecord> doInBackground() throws Exception {
                 snapshot = activity.load();
-                return controller.getDocumentService().getAllDocuments();
+                var documents = controller.getDocumentService().getAllDocuments();
+                scripts = new java.util.HashMap<>();
+                for (var doc : documents) scripts.put(doc.id(), dominantScript(doc.body()));
+                return documents;
             }
 
             @Override
@@ -701,11 +728,28 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
                 try {
                     allDocs = get();
                     activityById = snapshot;
+                    documentScripts = scripts;
                     applyFilters();
                 } catch (Exception ex) {
                     ToastNotification.show(mainFrame, "Failed loading documents: " + ex.getMessage(), ToastNotification.Level.ERROR);
                 }
             }
         }.execute();
+    }
+
+    static String dominantScript(String body) {
+        int latin = 0, devanagari = 0, other = 0;
+        for (int offset = 0; offset < Math.min(body.length(), 16000);) {
+            int character = body.codePointAt(offset);
+            offset += Character.charCount(character);
+            if (!Character.isLetter(character)) continue;
+            switch (Character.UnicodeScript.of(character)) {
+                case LATIN -> latin++;
+                case DEVANAGARI -> devanagari++;
+                default -> other++;
+            }
+        }
+        if (devanagari > latin && devanagari > other) return "Devanagari";
+        return latin > other ? "Latin" : "Other";
     }
 }

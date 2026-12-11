@@ -100,6 +100,19 @@ public class DocumentRepository {
         return db.execute(conn -> Optional.ofNullable(findByIdInternal(conn, id)));
     }
 
+    public DocumentRecord correctText(long id, String body, int wordCount) throws SQLException {
+        return db.executeInTransaction(conn -> {
+            try (var update = conn.prepareStatement("UPDATE documents SET body=?, word_count=?, updated_at=CURRENT_TIMESTAMP WHERE id=?")) {
+                update.setString(1, body); update.setInt(2, wordCount); update.setLong(3, id);
+                if (update.executeUpdate() != 1) throw new SQLException("Document no longer exists.");
+            }
+            for (String sql : List.of("DELETE FROM document_vectors WHERE document_id=?", "DELETE FROM document_summaries WHERE document_id=?")) {
+                try (var clear = conn.prepareStatement(sql)) { clear.setLong(1, id); clear.executeUpdate(); }
+            }
+            return findByIdInternal(conn, id);
+        });
+    }
+
     public Optional<Long> idAtPath(String path) throws SQLException {
         return db.execute(conn -> {
             try (var st = conn.prepareStatement("SELECT id FROM documents WHERE file_path=?")) {

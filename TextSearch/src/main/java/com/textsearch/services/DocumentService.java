@@ -182,6 +182,14 @@ public class DocumentService {
 
     public List<String> duplicateLocations() throws SQLException { return documentRepo.duplicateLocations(); }
 
+    public synchronized void correctExtractedText(long id, String body) throws SQLException {
+        if (body.isBlank()) throw new IllegalArgumentException("The corrected text is empty.");
+        var corrected = documentRepo.correctText(id, body, engine.getPreprocessor().rawTokens(body).size());
+        engine.indexDocument(corrected);
+        documentRepo.markIndexed(id);
+        indexRepo.saveFullIndex(engine.getIndex());
+    }
+
     public List<DocumentRecord> getRecentDocuments(int limit) throws SQLException {
         return documentRepo.findRecent(limit);
     }
