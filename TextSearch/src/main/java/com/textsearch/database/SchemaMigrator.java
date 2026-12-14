@@ -12,7 +12,7 @@ import java.util.Set;
  * and non-destructive migrations from earlier database versions.
  */
 public final class SchemaMigrator {
-    public static final int CURRENT_SCHEMA_VERSION = 4;
+    public static final int CURRENT_SCHEMA_VERSION = 5;
 
     private SchemaMigrator() {
     }
@@ -73,6 +73,31 @@ public final class SchemaMigrator {
                 conn.commit();
             } catch (SQLException error) { conn.rollback(); throw error; }
             finally { conn.setAutoCommit(autoCommit); }
+        }
+        if (version < 5) refreshIndexesUsingPreviousDefaults(conn);
+    }
+
+    private static void refreshIndexesUsingPreviousDefaults(Connection conn) throws SQLException {
+        boolean autoCommit = conn.getAutoCommit();
+        conn.setAutoCommit(false);
+        try (var statement = conn.createStatement()) {
+            // A missing preference used to enable filtering. Existing explicit choices keep their index.
+            boolean usesDefault;
+            try (var result = statement.executeQuery(
+                    "SELECT 1 FROM application_settings WHERE setting_key='pipeline.remove_stopwords'")) {
+                usesDefault = !result.next();
+            }
+            if (usesDefault) {
+                statement.executeUpdate("DELETE FROM postings");
+                statement.executeUpdate("DELETE FROM terms");
+            }
+            setUserVersion(conn, 5);
+            conn.commit();
+        } catch (SQLException failure) {
+            conn.rollback();
+            throw failure;
+        } finally {
+            conn.setAutoCommit(autoCommit);
         }
     }
 

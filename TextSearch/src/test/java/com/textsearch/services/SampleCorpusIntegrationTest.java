@@ -26,9 +26,27 @@ class SampleCorpusIntegrationTest {
         try (AppController controller = new AppController(dbPath)) {
             DocumentService.ImportReport report = controller.getDocumentService()
                     .importPaths(List.of(sampleDir), true);
-            assertTrue(report.importedCount() >= 108, "Expected at least 108 sample docs, got " + report.importedCount());
+            assertEquals(108, report.importedCount());
             assertEquals(0, report.failedCount(), "Unexpected failures: " + report.errors());
             importedTotal = report.importedCount();
+            assertFalse(controller.getSettings().removeStopWords());
+            assertFalse(controller.getSettings().enableStemming());
+            assertEquals(SearchMode.ALL_WORDS, controller.getSettings().defaultSearchMode());
+            var parser = controller.getSearchEngine().getPreprocessor();
+            for (var document : controller.getDocumentService().getAllDocuments()) {
+                String everyTerm = String.join(" ", new java.util.LinkedHashSet<>(parser.rawTokens(document.body())));
+                assertFalse(everyTerm.isBlank(), document.name());
+                var fullQuery = controller.getSearchService().executeSearch(
+                        SearchQueryOptions.defaults(everyTerm, SearchMode.ALL_WORDS), false);
+                assertTrue(fullQuery.allHits().stream().anyMatch(hit -> hit.document().id() == document.id()),
+                        "All normalized content terms should retrieve " + document.name());
+            }
+            var common = controller.getSearchService().executeSearch(
+                    SearchQueryOptions.defaults("the", SearchMode.ALL_WORDS), false);
+            assertTrue(common.totalMatches() > 0);
+            var absent = controller.getSearchService().executeSearch(
+                    SearchQueryOptions.defaults("the indexoraneverpresenttoken", SearchMode.ALL_WORDS), false);
+            assertEquals(0, absent.totalMatches(), "A common word must not make an absent term optional");
 
             // Verify integrity
             String integrity = controller.getIndexService().validateIntegrity();

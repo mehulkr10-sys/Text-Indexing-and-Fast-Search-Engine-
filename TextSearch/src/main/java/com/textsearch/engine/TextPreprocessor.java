@@ -35,7 +35,7 @@ public class TextPreprocessor {
     private final Set<String> stopWords;
 
     public TextPreprocessor() {
-        this(true, false);
+        this(false, false);
     }
 
     public TextPreprocessor(boolean removeStopWords, boolean enableStemming) {

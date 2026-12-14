@@ -13,6 +13,6 @@ public record AppSettings(
         boolean autoIndexOnImport
 ) {
     public static AppSettings defaults() {
-        return new AppSettings(false, SearchMode.ALL_WORDS, 100, 14, true, false, true);
+        return new AppSettings(false, SearchMode.ALL_WORDS, 100, 14, false, false, true);
     }
 }
