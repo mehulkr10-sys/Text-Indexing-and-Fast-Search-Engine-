@@ -1,6 +1,6 @@
-# Indexora AI
+# Indexora
 
-Indexora AI searches local documents with an inverted index, exact phrases, Boolean operators, fuzzy matching, and optional semantic and hybrid ranking. The library also supports watched folders, favorites, and comparisons between similar documents.
+Indexora searches local documents with an inverted index, exact phrases, Boolean operators, fuzzy matching, and optional semantic and hybrid ranking. Nexa answers questions from retrieved passages. The library also supports watched folders, favorites, and comparisons between similar documents.
 
 See the [user guide](TextSearch/USER_GUIDE.md), [AI and accessibility setup](TextSearch/AI_SETUP.md), and [implementation status](IMPLEMENTATION_STATUS.md).
 

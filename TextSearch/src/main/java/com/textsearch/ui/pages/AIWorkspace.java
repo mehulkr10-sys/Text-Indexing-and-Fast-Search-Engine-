@@ -41,8 +41,6 @@ public final class AIWorkspace extends JPanel {
         field(config, "Conversation name", session);
         JPanel chunks = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         chunks.add(chunkSize); chunks.add(new JLabel("Overlap")); chunks.add(overlap);
-        field(config, "Chunk size (characters)", chunks);
-        field(config, "Semantic weight in hybrid ranking", weight);
         add(config, BorderLayout.NORTH);
         output.setEditable(false);
         output.setLineWrap(true);
@@ -55,7 +53,6 @@ public final class AIWorkspace extends JPanel {
             int size=(int)chunkSize.getValue(), shared=(int)overlap.getValue();
             run(() -> "Updated vector indexes for " + search.index(provider,size,shared) + " document(s).");
         });
-        actions.add(index);
         for (String mode : new String[]{"Semantic search", "Hybrid search"}) {
             JButton button = new JButton(mode);
             button.addActionListener(e -> {
@@ -150,7 +147,7 @@ public final class AIWorkspace extends JPanel {
         });
         JButton sqlite = new JButton("Use SQLite retrieval");
         sqlite.addActionListener(e -> { search.useSQLite(); output.setText("SQLite retrieval selected."); });
-        storage.add(qdrant); storage.add(sqlite);
+        storage.add(index); storage.add(qdrant); storage.add(sqlite);
         JButton benchmark = new JButton("Benchmark retrieval");
         benchmark.setToolTipText("Compare warm keyword, semantic and hybrid retrieval using the current query");
         benchmark.addActionListener(e -> {
@@ -163,7 +160,26 @@ public final class AIWorkspace extends JPanel {
             run(() -> search.benchmark(provider, query, size, shared, mix));
         });
         storage.add(benchmark);
-        controls.add(storage);
+        var retrievalSettings = new JPanel(new GridLayout(0, 2, 8, 6));
+        field(retrievalSettings, "Chunk size (characters)", chunks);
+        field(retrievalSettings, "Semantic weight in hybrid ranking", weight);
+        var advancedContent = new JPanel(new BorderLayout(0, 8));
+        advancedContent.add(retrievalSettings, BorderLayout.NORTH);
+        advancedContent.add(storage, BorderLayout.CENTER);
+        JButton advanced = new JButton("Advanced…");
+        advanced.addActionListener(event -> {
+            var dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Advanced retrieval");
+            dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            dialog.add(advancedContent);
+            advanced.setEnabled(false);
+            dialog.addWindowListener(new java.awt.event.WindowAdapter() {
+                @Override public void windowClosed(java.awt.event.WindowEvent closed) { advanced.setEnabled(true); }
+            });
+            dialog.pack();
+            dialog.setLocationRelativeTo(this);
+            dialog.setVisible(true);
+        });
+        actions.add(advanced);
         var difficulty=new JComboBox<>(new String[]{"Beginner","Intermediate","Advanced"});
         var format=new JComboBox<>(new String[]{"Practice quiz","Flashcards","Revision notes","Topic explanation","Concept comparison",
                 "Mind map","Short-answer questions","Long-answer questions","Exam questions"});

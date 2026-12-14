@@ -46,7 +46,9 @@ public class MainFrame extends JFrame {
     private SearchPage searchPage;
     private com.textsearch.services.BrowserInterface browser;
     private AIWorkspace aiWorkspace;
+    private WebSearchPage webSearchPage;
     public AIWorkspace aiWorkspace() { return aiWorkspace; }
+    public WebSearchPage webSearchPage() { return webSearchPage; }
     private String currentPageKey = "Dashboard";
 
     public MainFrame(AppController controller) {
@@ -145,6 +147,7 @@ public class MainFrame extends JFrame {
         SearchHistoryPage historyPage = new SearchHistoryPage(controller, this);
         PerformanceAnalyticsPage analyticsPage = new PerformanceAnalyticsPage(controller, this);
         aiWorkspace = new AIWorkspace(controller);
+        webSearchPage = new WebSearchPage(controller);
         SettingsPage settingsPage = new SettingsPage(controller, this);
         AboutPage aboutPage = new AboutPage();
 
@@ -158,7 +161,7 @@ public class MainFrame extends JFrame {
         registerPage("About", aboutPage);
         registerPage("AI", aiWorkspace);
         registerPage("Graph", new KnowledgeGraphPage(controller));
-        registerPage("Web", new WebSearchPage(controller));
+        registerPage("Web", webSearchPage);
     }
 
     private void registerPage(String key, JPanel panel) {

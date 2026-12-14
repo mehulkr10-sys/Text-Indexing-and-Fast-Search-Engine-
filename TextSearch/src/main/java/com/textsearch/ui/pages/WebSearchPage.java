@@ -10,15 +10,14 @@ import java.net.http.*;
 import java.time.Duration;
 
 public final class WebSearchPage extends JPanel {
+    private final JPasswordField key = new JPasswordField(16);
     public WebSearchPage(AppController app) {
         super(new BorderLayout(8, 8));
         var query = new JTextField(24);
-        var key = new JPasswordField(16);
         var combined = new JCheckBox("Include local matches", true);
         var search = new JButton("Search web");
         var form = new JPanel(new FlowLayout(FlowLayout.LEFT));
         form.add(new JLabel("Query")); form.add(query);
-        form.add(new JLabel("Brave API key")); form.add(key);
         form.add(combined); form.add(search);
         var output = new JTextArea();
         output.setEditable(false); output.setLineWrap(true); output.setWrapStyleWord(true);
@@ -27,7 +26,7 @@ public final class WebSearchPage extends JPanel {
             String term = query.getText().strip();
             String credential = new String(key.getPassword());
             boolean local = combined.isSelected();
-            if (term.isEmpty() || credential.isBlank()) { output.setText("Enter a query and Brave Search API key."); return; }
+            if (term.isEmpty() || credential.isBlank()) { output.setText("Enter a query and configure the Brave key in Settings."); return; }
             search.setEnabled(false);
             output.setText("Searching…");
             new SwingWorker<String, Void>() {
@@ -58,5 +57,36 @@ public final class WebSearchPage extends JPanel {
                 }
             }.execute();
         });
+    }
+
+    JPanel integrationSettings() {
+        var panel = new JPanel(new GridLayout(0, 2, 8, 6));
+        panel.setBorder(BorderFactory.createTitledBorder("Brave web search"));
+        var label = new JLabel("Session API key");
+        label.setLabelFor(key);
+        var button = new JButton("Test Brave connection");
+        var status = new JLabel("Unchecked");
+        panel.add(label); panel.add(key); panel.add(button); panel.add(status);
+        button.addActionListener(event -> {
+            String credential = new String(key.getPassword());
+            if (credential.isBlank()) { status.setText("Enter a session key."); return; }
+            button.setEnabled(false);
+            status.setText("Checking Brave with a sample query…");
+            new SwingWorker<Integer, Void>() {
+                protected Integer doInBackground() throws Exception {
+                    var request = HttpRequest.newBuilder(URI.create("https://api.search.brave.com/res/v1/web/search?q=Indexora&count=1"))
+                            .timeout(Duration.ofSeconds(10)).header("X-Subscription-Token", credential).build();
+                    return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+                }
+                protected void done() {
+                    button.setEnabled(true);
+                    try {
+                        int code = get();
+                        status.setText(code == 200 ? "Brave Search is available." : "Brave returned HTTP " + code + ".");
+                    } catch (Exception failure) { status.setText("Brave could not be reached."); }
+                }
+            }.execute();
+        });
+        return panel;
     }
 }

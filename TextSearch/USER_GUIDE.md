@@ -1,9 +1,10 @@
-# Using Indexora AI
+# Using Indexora
 
 Launch from the project folder with `java -jar target/textsearch-1.0.jar`. The desktop search and document library work with local files and SQLite.
 
 - Use **Document Library** to import files, monitor folders, inspect duplicate locations, compare documents and mark favorites.
-- Use **AI workspace** to choose a provider, index document passages and run semantic or hybrid search. Select sources before asking questions, generating exercises or summarizing a document.
+- Configure Nexa in **Settings → Integrations**. In **Nexa Assistant**, select **Advanced** to index document passages, configure retrieval or benchmark search. Select sources before asking questions, generating exercises or summarizing a document.
+- Select a citation to read the passage used in the answer. Desktop citations also offer **Open original**. Passage numbers identify indexed chunks.
 - Use **Search Engine** for keyword search. **Generate AI overview** asks the configured provider to summarize evidence from the displayed results.
 - Use **Knowledge graph** to explore relationships between recent documents and their frequent terms. Use **Local browser** in the status bar to open search, previews and analytics on your computer.
 
