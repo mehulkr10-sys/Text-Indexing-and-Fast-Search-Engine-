@@ -5,6 +5,16 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GroundedAnswersTest {
+    @Test void citesOnlyUsedPassagesAndKeepsTheirOriginalLabels() throws Exception {
+        var results = List.of(
+                new SemanticSearch.Result(1, "one", "one.txt", "unused", 0, .8, .5, "Semantic"),
+                new SemanticSearch.Result(2, "two", "two.txt", "actual passage", 3, .8, .5, "Semantic"));
+        var cited = new GroundedAnswers().answer(replying("Claim [S2], repeated [S2]."), "q", "", results).citations();
+        assertEquals(1, cited.size());
+        assertEquals("[S2]", cited.get(0).label());
+        assertEquals("actual passage", cited.get(0).source().text());
+        assertEquals(3, cited.get(0).source().ordinal());
+    }
     private AIProvider replying(String answer) {
         return new AIProvider() {
             public String embeddingModel(){ return "mock"; }

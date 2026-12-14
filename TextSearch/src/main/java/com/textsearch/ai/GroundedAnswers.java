@@ -12,7 +12,21 @@ public final class GroundedAnswers {
             If evidence is insufficient, reply exactly: The indexed documents contain insufficient evidence to answer this question.
             Do not invent sources, links, page numbers or facts.
             """;
-    public record Answer(String text, List<SemanticSearch.Result> sources) {}
+    public record Citation(int number, SemanticSearch.Result source) {
+        public String label() { return "[S" + number + "]"; }
+    }
+    public record Answer(String text, List<SemanticSearch.Result> sources) {
+        public List<Citation> citations() {
+            if (sources.isEmpty()) return List.of();
+            var numbers = new LinkedHashSet<Integer>();
+            var references = REFERENCE.matcher(text);
+            while (references.find()) {
+                int number = Integer.parseInt(references.group(1));
+                if (number > 0 && number <= sources.size()) numbers.add(number);
+            }
+            return numbers.stream().map(number -> new Citation(number, sources.get(number - 1))).toList();
+        }
+    }
 
     public Answer answer(AIProvider provider, String question, String history, List<SemanticSearch.Result> retrieved) throws Exception {
         return answer(provider, question, history, retrieved, ignored -> {});

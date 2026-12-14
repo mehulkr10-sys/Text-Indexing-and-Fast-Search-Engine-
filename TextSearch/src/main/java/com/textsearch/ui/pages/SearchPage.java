@@ -29,7 +29,8 @@ public class SearchPage extends JPanel implements RefreshablePage {
     private final MainFrame mainFrame;
     private final JTextArea overview = new JTextArea(4, 40);
     private final JScrollPane overviewScroll = new JScrollPane(overview);
-    private SwingWorker<String,String> overviewTask;
+    private SwingWorker<com.textsearch.ai.GroundedAnswers.Answer,String> overviewTask;
+    private final JPanel overviewSources = new JPanel(new FlowLayout(FlowLayout.LEFT));
     private String resultQuery = "";
     private long searchGeneration;
     private final JCheckBox personalize = new JCheckBox("Boost favorites and recent opens");
@@ -253,6 +254,7 @@ public class SearchPage extends JPanel implements RefreshablePage {
         overviewScroll.setVisible(false);
         aiPanel.add(overviewTools,BorderLayout.NORTH);
         aiPanel.add(overviewScroll,BorderLayout.CENTER);
+        aiPanel.add(overviewSources, BorderLayout.SOUTH);
         metaBar.add(aiPanel, BorderLayout.CENTER);
         metaBar.add(spellingBanner, BorderLayout.SOUTH);
 
@@ -354,6 +356,7 @@ public class SearchPage extends JPanel implements RefreshablePage {
             lastResponse = null;
             resultQuery = "";
             overviewScroll.setVisible(false);
+            clearOverviewSources();
             mainFrame.setBusy(false, "Ready");
             resultsListModel.clear();
             previewArea.setText("");
@@ -440,6 +443,7 @@ public class SearchPage extends JPanel implements RefreshablePage {
         long generation=++searchGeneration;
         if (overviewTask!=null) overviewTask.cancel(true);
         overviewScroll.setVisible(false);
+        clearOverviewSources();
         overview.setText("");
         lastResponse=null;
         mainFrame.setBusy(true, "Searching...");
@@ -506,15 +510,13 @@ public class SearchPage extends JPanel implements RefreshablePage {
         var evidence=lastResponse.pageHits().stream().limit(5).map(h -> new com.textsearch.ai.SemanticSearch.Result(
                 h.document().id(),h.document().name(),h.document().filePath(),h.snippet(),-1,0,h.score(),"Keyword")).toList();
         String query=resultQuery;
+        clearOverviewSources();
         overview.setText("Generating overview…");
         overviewScroll.setVisible(true);
         overviewTask=new SwingWorker<>() {
             private boolean draft;
-            protected String doInBackground() throws Exception {
-                var answer=new com.textsearch.ai.GroundedAnswers().answer(provider,query,"",evidence,this::publish);
-                var text=new StringBuilder(answer.text());
-                for(int i=0;i<answer.sources().size();i++) text.append("\n[S").append(i+1).append("] ").append(answer.sources().get(i).name());
-                return text.toString();
+            protected com.textsearch.ai.GroundedAnswers.Answer doInBackground() throws Exception {
+                return new com.textsearch.ai.GroundedAnswers().answer(provider,query,"",evidence,this::publish);
             }
             protected void process(List<String> fragments) {
                 if (overviewTask != this || isDone()) return;
@@ -523,11 +525,23 @@ public class SearchPage extends JPanel implements RefreshablePage {
             }
             protected void done() {
                 if(isCancelled() || overviewTask!=this) return;
-                try { overview.setText(get()); } catch(Exception ex) { overview.setText("AI overview unavailable: "+ex.getMessage()); }
+                try {
+                    var answer = get();
+                    overview.setText(answer.text());
+                    for (var citation : answer.citations()) overviewSources.add(PassagePreview.button(controller, SearchPage.this, citation));
+                    overviewSources.revalidate();
+                    overviewSources.repaint();
+                } catch(Exception ex) { overview.setText("AI overview unavailable: "+ex.getMessage()); }
                 overview.setCaretPosition(0);
             }
         };
         overviewTask.execute();
+    }
+
+    private void clearOverviewSources() {
+        overviewSources.removeAll();
+        overviewSources.revalidate();
+        overviewSources.repaint();
     }
 
     private void renderResponse(SearchResponse resp) {

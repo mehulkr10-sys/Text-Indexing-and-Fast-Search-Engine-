@@ -82,13 +82,12 @@ askButton.onclick=async()=>{
         const sources=document.createElement('div'); sources.className='sources';
         overview.replaceChildren(heading,answer,sources);
         for(const source of data.sources){
-            const button=document.createElement('button'); button.className='source'; button.textContent=source.name;
-            button.onclick=async()=>{
-                try { const preview=document.createElement('pre');
-                    preview.textContent=await (await request('/preview?'+source.id)).text(); overview.append(preview); }
-                catch(error){statusLine.textContent=error.message;}
-            };
-            sources.append(button);
+            const details=document.createElement('details'), title=document.createElement('summary'), passage=document.createElement('pre');
+            details.className='source';
+            title.textContent=source.label+' '+source.name;
+            passage.textContent=source.passage;
+            details.append(title,passage);
+            sources.append(details);
         }
     } catch(error){if(version===viewRequest) overview.textContent=error.message;}
     finally {askButton.disabled=false;}

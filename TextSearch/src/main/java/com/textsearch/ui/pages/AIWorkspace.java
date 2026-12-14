@@ -285,30 +285,20 @@ public final class AIWorkspace extends JPanel {
             var results=search.search(provider,query,size,shared,5,true,mix,selected);
             var answer=new GroundedAnswers().answer(provider,query,history,results,onText);
             var text=new StringBuilder(answer.text());
-            for(int i=0;i<answer.sources().size();i++) {
-                var r=answer.sources().get(i);
-                text.append("\n[S").append(i+1).append("] ").append(r.name()).append(" • ").append(r.path());
+            for (var citation : answer.citations()) {
+                var r = citation.source();
+                text.append("\n").append(citation.label()).append(" ").append(r.name()).append(" • ").append(r.path());
                 if (r.ordinal()>=0) text.append(" • passage ").append(r.ordinal()+1);
             }
             conversations.append(name,query,text.toString());
-            SwingUtilities.invokeLater(() -> showSources(answer.sources()));
+            if (!Thread.currentThread().isInterrupted()) SwingUtilities.invokeLater(() -> showSources(answer.citations()));
             return text.toString();
         });
     }
 
-    private void showSources(java.util.List<SemanticSearch.Result> evidence) {
+    private void showSources(java.util.List<GroundedAnswers.Citation> evidence) {
         sources.removeAll();
-        for (int i = 0; i < evidence.size(); i++) {
-            var source = evidence.get(i);
-            JButton open = new JButton("[S" + (i + 1) + "] " + source.name());
-            open.addActionListener(event -> run(() -> {
-                var document = new com.textsearch.repositories.DocumentRepository(controller.getDatabaseManager())
-                        .findById(source.id()).orElseThrow();
-                controller.getDocumentService().openOriginalDocument(document);
-                return source.text();
-            }));
-            sources.add(open);
-        }
+        for (var citation : evidence) sources.add(com.textsearch.ui.components.PassagePreview.button(controller, this, citation));
         sources.revalidate();
         sources.repaint();
     }

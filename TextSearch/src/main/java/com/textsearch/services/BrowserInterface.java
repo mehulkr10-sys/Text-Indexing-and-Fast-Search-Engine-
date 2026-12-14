@@ -93,7 +93,9 @@ public final class BrowserInterface implements AutoCloseable {
         try {
             var answer = new com.textsearch.ai.GroundedAnswers().answer(ai.get(), question, previous, evidence);
             send(ex, 200, "application/json", json.writeValueAsString(Map.of("answer", answer.text(),
-                    "sources", answer.sources().stream().map(source -> Map.of("id", source.id(), "name", source.name())).toList())));
+                    "sources", answer.citations().stream().map(citation -> Map.of(
+                            "id", citation.source().id(), "name", citation.source().name(),
+                            "label", citation.label(), "passage", citation.source().text())).toList())));
         } catch (Exception error) {
             if (error instanceof InterruptedException) Thread.currentThread().interrupt();
             send(ex, 503, "text/plain", "Local Ollama is unavailable or the selected model is missing.");
