@@ -8,8 +8,8 @@
 
 ## Build & Test Status
 - **Main Sources**: `92` Java files (`BUILD SUCCESS`, Java 17 target on JDK 21)
-- **Test Sources**: `14` JUnit 5 test files
-- **Automated Tests**: `33` tests run, `0` failures, `0` errors, `0` skipped
+- **Test Sources**: `15` JUnit 5 test files
+- **Automated Tests**: `34` passing, plus an opt-in live Qdrant test that also passed
 - **Shaded JAR**: `target/textsearch-1.0.jar`
 
 ---
@@ -28,4 +28,6 @@
 | OCR (`OcrService`) & Voice Search | Implemented (Optional) | Requires external Tesseract / Vosk setup (`setup-ocr.bat`, `setup-voice.bat`) |
 | Knowledge Graph (`KnowledgeGraphPage`) & Web/Browser Interface (`WebSearchPage`, `BrowserInterface`) | Implemented & Tested | `BrowserInterfaceTest` (1/1) |
 | Branding & UI Scope | Complete | `Indexora` branding, `Nexa Assistant` label, `StudyAssistant` isolated from primary nav |
-| Windows Packaging (`package-windows.bat`) | Updated | Outputs `Indexora.exe` to `dist\windows` (separate from `target\`) with running-process check |
+| Windows Packaging (`package-windows.bat`) | MSI built and smoke-tested | Per-user MSI and portable image output to `dist\windows`. The extracted MSI launcher passed navigation and initialized a database in an isolated profile. |
+
+See the [phase status at the repository root](../IMPLEMENTATION_STATUS.md) for outstanding work and integration checks.

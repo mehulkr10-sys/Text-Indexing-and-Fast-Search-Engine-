@@ -9,4 +9,4 @@ Launch from the project folder with `java -jar target/textsearch-1.0.jar`. The d
 
 See [AI setup](AI_SETUP.md) for model downloads, OCR languages and offline microphone configuration.
 
-On Windows, run `package-windows.bat` to generate a portable application image with a bundled Java runtime under `target/windows/IndexoraAI`. Use `package-windows.bat msi` on a build machine configured with a WiX version supported by its JDK. The Maven JAR remains available separately.
+On Windows, run `package-windows.bat` to build the portable launcher under `dist/windows/Indexora`. Run `package-windows.bat msi` to produce `dist/windows/Indexora-1.0.0.msi`. With JDK 21, add WiX 3's `candle.exe` and `light.exe` directory to PATH first. The MSI installs per user and creates a library under `%LOCALAPPDATA%\Indexora`. The Maven JAR and portable launcher continue to use the working directory for their library.
