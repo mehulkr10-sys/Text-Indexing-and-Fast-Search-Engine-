@@ -6,11 +6,11 @@ import javax.swing.*;
 import java.awt.*;
 
 /**
- * Two-tone TextSearch wordmark ("Text" in black/white + "Search" in primary orange #FF781F).
+ * Two-tone Indexora wordmark ("Index" in black/white + "ora" in primary orange #FF781F).
  */
 public class BrandWordmark extends JPanel {
-    private final JLabel textPart = new JLabel("Indexora ");
-    private final JLabel searchPart = new JLabel("AI");
+    private final JLabel textPart = new JLabel("Index");
+    private final JLabel searchPart = new JLabel("ora");
     private final boolean forceWhiteLeft;
 
     public BrandWordmark(float fontSize, boolean forceWhiteLeft) {

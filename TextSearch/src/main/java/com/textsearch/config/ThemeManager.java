@@ -15,7 +15,7 @@ public final class ThemeManager {
     public static final Color PRIMARY_ORANGE = new Color(0xFF, 0x78, 0x1F);      // #FF781F
     public static final Color ORANGE_HOVER = new Color(0xE9, 0x63, 0x10);        // #E96310
     public static final Color LIGHT_ORANGE = new Color(0xFF, 0xF0, 0xE5);        // #FFF0E5
-    public static final Color DARK_ORANGE_TINT = new Color(0x3B, 0x22, 0x12);    // subtle orange surface in dark mode
+    public static final Color DARK_ORANGE_TINT = new Color(0x2B, 0x1B, 0x12);    // subtle orange surface in dark mode
 
     public static final Color PRIMARY_BLACK = new Color(0x15, 0x15, 0x15);       // #151515
     public static final Color SECONDARY_BLACK = new Color(0x22, 0x22, 0x22);     // #222222
@@ -24,11 +24,12 @@ public final class ThemeManager {
     public static final Color BORDER_GREY = new Color(0xE0, 0xE0, 0xE0);         // #E0E0E0
     public static final Color SECONDARY_TEXT = new Color(0x77, 0x77, 0x77);      // #777777
 
-    public static final Color DARK_BG = new Color(0x12, 0x12, 0x12);             // #121212
-    public static final Color DARK_SURFACE = new Color(0x1E, 0x1E, 0x1E);        // #1E1E1E
-    public static final Color DARK_BORDER = new Color(0x30, 0x30, 0x30);         // #303030
-    public static final Color DARK_TEXT = new Color(0xF3, 0xF3, 0xF3);
-    public static final Color DARK_MUTED = new Color(0xA0, 0xA0, 0xA0);
+    public static final Color DARK_BG = new Color(0x10, 0x11, 0x14);             // #101114
+    public static final Color DARK_SURFACE = new Color(0x17, 0x19, 0x1E);        // #17191E
+    public static final Color DARK_SUBTLE = new Color(0x1D, 0x20, 0x26);         // #1D2026
+    public static final Color DARK_BORDER = new Color(0x28, 0x2C, 0x34);         // #282C34
+    public static final Color DARK_TEXT = new Color(0xF1, 0xF3, 0xF5);           // #F1F3F5
+    public static final Color DARK_MUTED = new Color(0x8E, 0x95, 0xA2);          // #8E95A2
 
     private static boolean darkMode = false;
     private static int baseFontSize = 14;
@@ -58,15 +59,29 @@ public final class ThemeManager {
 
         if (dark) {
             UIManager.put("Panel.background", DARK_BG);
+            UIManager.put("Viewport.background", DARK_BG);
+            UIManager.put("SplitPane.background", DARK_BG);
+            UIManager.put("ScrollPane.background", DARK_BG);
             UIManager.put("TextField.background", DARK_SURFACE);
             UIManager.put("TextArea.background", DARK_SURFACE);
             UIManager.put("ComboBox.background", DARK_SURFACE);
+            UIManager.put("List.background", DARK_SURFACE);
             UIManager.put("Table.background", DARK_SURFACE);
-            UIManager.put("TableHeader.background", SECONDARY_BLACK);
-            UIManager.put("ScrollPane.background", DARK_BG);
+            UIManager.put("TableHeader.background", DARK_SUBTLE);
+            UIManager.put("PopupMenu.background", DARK_SUBTLE);
+            UIManager.put("MenuItem.background", DARK_SUBTLE);
+            UIManager.put("Table.gridColor", DARK_BORDER);
+            UIManager.put("Separator.foreground", DARK_BORDER);
             UIManager.put("Component.borderColor", DARK_BORDER);
+            UIManager.put("ScrollBar.thumb", new Color(0x2F, 0x34, 0x3D));
+            UIManager.put("ScrollBar.hoverThumbColor", new Color(0x42, 0x48, 0x54));
             FlatDarkLaf.setup();
         } else {
+            for (String key : new String[]{"Viewport.background", "SplitPane.background", "ScrollPane.background",
+                    "List.background", "PopupMenu.background", "MenuItem.background", "Table.gridColor",
+                    "Separator.foreground", "ScrollBar.thumb", "ScrollBar.hoverThumbColor"}) {
+                UIManager.put(key, null);
+            }
             UIManager.put("Panel.background", WHITE);
             UIManager.put("TextField.background", WHITE);
             UIManager.put("TextArea.background", WHITE);
@@ -100,7 +115,7 @@ public final class ThemeManager {
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         if (darkMode) {
             button.putClientProperty("FlatLaf.style",
-                    "background: #222222; foreground: #F3F3F3; hoverBackground: #2E2E2E; borderColor: #303030");
+                    "background: #1D2026; foreground: #F1F3F5; hoverBackground: #262A32; borderColor: #282C34");
         } else {
             button.putClientProperty("FlatLaf.style",
                     "background: #F4F4F4; foreground: #151515; hoverBackground: #EAEAEA; borderColor: #E0E0E0");
@@ -140,7 +155,7 @@ public final class ThemeManager {
     }
 
     public static Color subtleSurfaceBackground() {
-        return darkMode ? DARK_SURFACE : LIGHT_GREY;
+        return darkMode ? DARK_SUBTLE : LIGHT_GREY;
     }
 
     public static Color navBackground() {

@@ -1,4 +1,5 @@
 target/
+/dist/windows/
 .voice-env/
 __pycache__/
 data/
