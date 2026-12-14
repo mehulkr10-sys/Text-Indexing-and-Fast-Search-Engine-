@@ -4,6 +4,22 @@ history.replaceState(null,'','/');
 const statusLine=document.querySelector('#status'), results=document.querySelector('#results');
 const searchForm=document.querySelector('form'), searchButton=searchForm.querySelector('button');
 const askButton=document.querySelector('#ask'), overview=document.querySelector('#overview');
+const themeButton=document.querySelector('#theme');
+const systemTheme=window.matchMedia('(prefers-color-scheme: dark)');
+let savedTheme=localStorage.getItem('indexora-theme');
+
+function applyTheme(dark) {
+    document.documentElement.dataset.theme=dark ? 'dark' : 'light';
+    themeButton.setAttribute('aria-pressed',String(dark));
+}
+applyTheme(savedTheme ? savedTheme==='dark' : systemTheme.matches);
+systemTheme.addEventListener('change',event=>{if(!savedTheme) applyTheme(event.matches);});
+themeButton.addEventListener('click',()=>{
+    const dark=document.documentElement.dataset.theme!=='dark';
+    savedTheme=dark?'dark':'light';
+    localStorage.setItem('indexora-theme',savedTheme);
+    applyTheme(dark);
+});
 let previousQuestion='';
 let viewRequest=0;
 async function request(path, options={}) {

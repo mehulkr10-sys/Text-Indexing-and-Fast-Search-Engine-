@@ -76,7 +76,6 @@ public class MainFrame extends JFrame {
         initPages();
 
         JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(ThemeManager.surfaceBackground());
         pagesPanel.setOpaque(false);
 
         root.add(sidebar, BorderLayout.WEST);
@@ -221,7 +220,6 @@ public class MainFrame extends JFrame {
         try {
             controller.updateSettings(next, false);
             updateThemeToggleIcon();
-            getContentPane().setBackground(ThemeManager.surfaceBackground());
             refreshCurrentPage();
         } catch (Exception ex) {
             ToastNotification.show(this, "Theme toggle failed: " + ex.getMessage(), ToastNotification.Level.ERROR);

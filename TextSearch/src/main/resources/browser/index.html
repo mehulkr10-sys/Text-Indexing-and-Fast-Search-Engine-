@@ -9,8 +9,17 @@
   color-scheme: light;
   --ink:#201b17; --muted:#66605b; --line:#e9e2da; --panel:#fff;
   --paper:#fbf8f4; --accent:#ff781f; --soft:#fff0e4; --focus:#a94404;
+  --header:#fffdfb; --hero-start:#fffefc; --hero-end:#fff6ed; --glow:#ffe0c4;
+  --answer:#fffaf5; --answer-border:#f2c8a7; --body-text:#514a43;
   font:16px/1.55 "Segoe UI",system-ui,sans-serif;
   color:var(--ink); background:var(--paper);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink:#f5eee6; --muted:#bcb0a5; --line:#423831; --panel:#241e1a;
+  --paper:#171311; --soft:#39271d; --focus:#ffac72;
+  --header:#1e1815; --hero-start:#211916; --hero-end:#2b1d16; --glow:#4f2d1b;
+  --answer:#2b201a; --answer-border:#68452d; --body-text:#ded1c5;
 }
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;min-height:100vh}
@@ -18,8 +27,9 @@ button,input{font:inherit}
 button{cursor:pointer;color:inherit}
 button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .shell{width:min(100% - 3rem,72rem);margin-inline:auto}
-.topbar{border-bottom:1px solid var(--line);background:#fffdfb}
+.topbar{border-bottom:1px solid var(--line);background:var(--header)}
 .topbar .shell{display:flex;min-height:4.5rem;align-items:center;justify-content:space-between;gap:1rem}
+.top-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.25rem}
 .brand{display:inline-flex;align-items:center;gap:.7rem;color:inherit;text-decoration:none;font-size:1.05rem;font-weight:750;letter-spacing:-.025em}
 .mark{position:relative;width:2.1rem;height:2.1rem;border-radius:.7rem;background:var(--accent)}
 .mark::before,.mark::after{content:"";position:absolute;background:#251506;border-radius:3px;width:4px}
@@ -33,11 +43,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-
 .primary:hover{background:#ff8b40}
 button:disabled{opacity:.6;cursor:wait}
 .hero{margin:2.25rem 0 1.5rem;padding:clamp(1.75rem,5vw,4.25rem);border:1px solid var(--line);border-radius:1.65rem;
-  background:radial-gradient(ellipse at 95% 3%,#ffe0c4 0%,transparent 48%),linear-gradient(135deg,#fffefc,#fff6ed);
+  background:radial-gradient(ellipse at 95% 3%,var(--glow) 0%,transparent 48%),linear-gradient(135deg,var(--hero-start),var(--hero-end));
   box-shadow:0 14px 44px #4a2a1109}
 .hero h1{margin:0;max-width:17ch;font-size:clamp(2.25rem,6vw,4rem);line-height:1.05;letter-spacing:-.064em}
 .hero p{margin:.8rem 0 1.6rem;color:var(--muted);max-width:42ch}
-.search-form{display:flex;align-items:center;gap:.45rem;max-width:47rem;padding:.45rem;border:1px solid #ddd1c6;background:var(--panel);
+.search-form{display:flex;align-items:center;gap:.45rem;max-width:47rem;padding:.45rem;border:1px solid var(--line);background:var(--panel);
   border-radius:1rem;box-shadow:0 8px 25px #44260d0b}
 .search-form:focus-within{border-color:var(--focus)}
 .search-form input{flex:1;min-width:0;padding:.55rem .35rem;color:var(--ink);border:none;background:transparent}
@@ -50,9 +60,9 @@ button:disabled{opacity:.6;cursor:wait}
 #status:empty,#overview:empty,#results:empty{display:none}
 #status{margin:0 .15rem;color:var(--muted);font-size:.92rem}
 #overview,.result,.metric{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:1.25rem}
-#overview{border-color:#f2c8a7;background:#fffaf5}
+#overview{border-color:var(--answer-border);background:var(--answer)}
 #overview h2{font-size:1rem;margin:0 0 .65rem}
-#overview pre,.result p{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:.6rem 0;color:#514a43}
+#overview pre,.result p{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:.6rem 0;color:var(--body-text)}
 .sources{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem}
 .source{font-size:.85rem;max-width:100%;overflow-wrap:anywhere}
 #results{display:grid;gap:.75rem}
@@ -74,7 +84,10 @@ button:disabled{opacity:.6;cursor:wait}
 <header class="topbar">
   <div class="shell">
     <a href="/" class="brand"><span class="mark" aria-hidden="true"></span><span>Indexora <strong>AI</strong></span></a>
-    <button class="ghost" id="analytics" type="button">Library analytics</button>
+    <div class="top-actions">
+      <button class="ghost" id="theme" type="button" aria-pressed="false">Dark mode</button>
+      <button class="ghost" id="analytics" type="button">Library analytics</button>
+    </div>
   </div>
 </header>
 <main class="shell">

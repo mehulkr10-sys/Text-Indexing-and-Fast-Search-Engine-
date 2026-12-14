@@ -5,6 +5,7 @@ import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.FlatLightLaf;
 
 import javax.swing.*;
+import javax.swing.plaf.ColorUIResource;
 import java.awt.*;
 
 /**
@@ -40,6 +41,8 @@ public final class ThemeManager {
     public static void applyTheme(boolean dark, int fontSize) {
         darkMode = dark;
         baseFontSize = Math.max(11, Math.min(22, fontSize));
+        if (dark) FlatDarkLaf.setup();
+        else FlatLightLaf.setup();
 
         UIManager.put("Component.arc", 10);
         UIManager.put("Button.arc", 10);
@@ -54,49 +57,63 @@ public final class ThemeManager {
         UIManager.put("Table.showHorizontalLines", true);
         UIManager.put("Table.showVerticalLines", false);
         UIManager.put("Table.rowHeight", 34);
-        UIManager.put("Table.selectionBackground", dark ? DARK_ORANGE_TINT : LIGHT_ORANGE);
-        UIManager.put("Table.selectionForeground", dark ? WHITE : PRIMARY_BLACK);
+        colorDefault("Table.selectionBackground", dark ? DARK_ORANGE_TINT : LIGHT_ORANGE);
+        colorDefault("Table.selectionForeground", dark ? WHITE : PRIMARY_BLACK);
 
         if (dark) {
-            UIManager.put("Panel.background", DARK_BG);
-            UIManager.put("Viewport.background", DARK_BG);
-            UIManager.put("SplitPane.background", DARK_BG);
-            UIManager.put("ScrollPane.background", DARK_BG);
-            UIManager.put("TextField.background", DARK_SURFACE);
-            UIManager.put("TextArea.background", DARK_SURFACE);
-            UIManager.put("ComboBox.background", DARK_SURFACE);
-            UIManager.put("List.background", DARK_SURFACE);
-            UIManager.put("Table.background", DARK_SURFACE);
-            UIManager.put("TableHeader.background", DARK_SUBTLE);
-            UIManager.put("PopupMenu.background", DARK_SUBTLE);
-            UIManager.put("MenuItem.background", DARK_SUBTLE);
-            UIManager.put("Table.gridColor", DARK_BORDER);
-            UIManager.put("Separator.foreground", DARK_BORDER);
-            UIManager.put("Component.borderColor", DARK_BORDER);
-            UIManager.put("ScrollBar.thumb", new Color(0x2F, 0x34, 0x3D));
-            UIManager.put("ScrollBar.hoverThumbColor", new Color(0x42, 0x48, 0x54));
-            FlatDarkLaf.setup();
+            colorDefault("Panel.background", DARK_BG);
+            colorDefault("Viewport.background", DARK_BG);
+            colorDefault("SplitPane.background", DARK_BG);
+            colorDefault("ScrollPane.background", DARK_BG);
+            colorDefault("TextField.background", DARK_SURFACE);
+            colorDefault("TextArea.background", DARK_SURFACE);
+            colorDefault("ComboBox.background", DARK_SURFACE);
+            colorDefault("List.background", DARK_SURFACE);
+            colorDefault("Table.background", DARK_SURFACE);
+            colorDefault("TableHeader.background", DARK_SUBTLE);
+            colorDefault("PopupMenu.background", DARK_SUBTLE);
+            colorDefault("MenuItem.background", DARK_SUBTLE);
+            colorDefault("Table.gridColor", DARK_BORDER);
+            colorDefault("Separator.foreground", DARK_BORDER);
+            colorDefault("Component.borderColor", DARK_BORDER);
+            colorDefault("ScrollBar.thumb", new Color(0x2F, 0x34, 0x3D));
+            colorDefault("ScrollBar.hoverThumbColor", new Color(0x42, 0x48, 0x54));
         } else {
             for (String key : new String[]{"Viewport.background", "SplitPane.background", "ScrollPane.background",
                     "List.background", "PopupMenu.background", "MenuItem.background", "Table.gridColor",
                     "Separator.foreground", "ScrollBar.thumb", "ScrollBar.hoverThumbColor"}) {
                 UIManager.put(key, null);
             }
-            UIManager.put("Panel.background", WHITE);
-            UIManager.put("TextField.background", WHITE);
-            UIManager.put("TextArea.background", WHITE);
-            UIManager.put("ComboBox.background", WHITE);
-            UIManager.put("Table.background", WHITE);
-            UIManager.put("TableHeader.background", LIGHT_GREY);
-            UIManager.put("Component.borderColor", BORDER_GREY);
-            FlatLightLaf.setup();
+            colorDefault("Panel.background", WHITE);
+            colorDefault("Viewport.background", WHITE);
+            colorDefault("TextField.background", WHITE);
+            colorDefault("TextArea.background", WHITE);
+            colorDefault("ComboBox.background", WHITE);
+            colorDefault("List.background", WHITE);
+            colorDefault("Table.background", WHITE);
+            colorDefault("TableHeader.background", LIGHT_GREY);
+            colorDefault("Component.borderColor", BORDER_GREY);
         }
 
         Font baseFont = new Font("Segoe UI", Font.PLAIN, baseFontSize);
         UIManager.put("defaultFont", baseFont);
         FlatLaf.updateUI();
         for (Window window : Window.getWindows()) {
-            SwingUtilities.updateComponentTreeUI(window);
+            refreshSecondaryButtons(window);
+        }
+    }
+
+    private static void colorDefault(String key, Color color) {
+        UIManager.put(key, new ColorUIResource(color));
+    }
+
+    private static void refreshSecondaryButtons(Component component) {
+        if (component instanceof AbstractButton button
+                && Boolean.TRUE.equals(button.getClientProperty("indexora.secondaryButton"))) {
+            styleSecondaryButton(button);
+        }
+        if (component instanceof Container container) {
+            for (Component child : container.getComponents()) refreshSecondaryButtons(child);
         }
     }
 
@@ -111,6 +128,7 @@ public final class ThemeManager {
     }
 
     public static void styleSecondaryButton(AbstractButton button) {
+        button.putClientProperty("indexora.secondaryButton", Boolean.TRUE);
         button.setFocusPainted(false);
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         if (darkMode) {
