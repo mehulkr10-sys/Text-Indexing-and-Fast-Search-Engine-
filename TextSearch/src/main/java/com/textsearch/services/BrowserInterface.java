@@ -39,14 +39,15 @@ public final class BrowserInterface implements AutoCloseable {
             var headers=ex.getResponseHeaders();
             headers.set("Cache-Control","no-store"); headers.set("X-Content-Type-Options","nosniff");
             headers.set("Referrer-Policy","no-referrer"); headers.set("X-Frame-Options","DENY");
-            headers.set("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'");
+            headers.set("Content-Security-Policy","default-src 'self'; script-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'");
             String origin=ex.getRequestHeaders().getFirst("Origin");
             if(!host.equals(ex.getRequestHeaders().getFirst("Host")) || (origin!=null && !origin.equals("http://"+host))) {
                 send(ex,403,"text/plain","Forbidden"); return;
             }
             String path=ex.getRequestURI().getPath();
             boolean aiRequest=path.equals("/ask");
-            if (!(aiRequest ? ex.getRequestMethod().equals("POST") : ex.getRequestMethod().equals("GET"))) {
+            boolean pdfRequest = path.equals("/pdf-citation");
+            if (!((aiRequest || pdfRequest) ? ex.getRequestMethod().equals("POST") : ex.getRequestMethod().equals("GET"))) {
                 send(ex,405,"text/plain","Method unavailable"); return;
             }
             if(path.equals("/") || path.equals("/app.js")) {
@@ -58,6 +59,7 @@ public final class BrowserInterface implements AutoCloseable {
             }
             if(!token.equals(ex.getRequestHeaders().getFirst("X-Indexora-Token"))) { send(ex,403,"text/plain","Forbidden"); return; }
             if (aiRequest) { answer(ex); return; }
+            if (pdfRequest) { pdfCitation(ex); return; }
             String query=Objects.toString(ex.getRequestURI().getRawQuery(),"");
             if(query.length()>4096) { send(ex,400,"text/plain","Query too long"); return; }
             if(path.equals("/search")) {
@@ -77,6 +79,23 @@ public final class BrowserInterface implements AutoCloseable {
             } else send(ex,404,"text/plain","Unknown route");
         } catch(Exception error) { send(ex,400,"text/plain","Request could not be processed."); }
         finally { ex.close(); }
+    }
+
+    private void pdfCitation(HttpExchange exchange) throws Exception {
+        byte[] bytes = exchange.getRequestBody().readNBytes(32769);
+        if (bytes.length > 32768) { send(exchange, 400, "text/plain", "Passage too long."); return; }
+        var request = json.readTree(bytes);
+        if (request == null || !request.isObject()) { send(exchange, 400, "text/plain", "Passage required."); return; }
+        var source = new com.textsearch.repositories.DocumentRepository(app.getDatabaseManager()).findById(request.path("id").asLong());
+        if (source.isEmpty()) { send(exchange, 404, "text/plain", "Document unavailable."); return; }
+        var page = PdfCitationPreview.render(source.get(), request.path("passage").asText());
+        if (page.isEmpty()) { send(exchange, 404, "text/plain", "No unique PDF page match."); return; }
+        var buffer = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(page.get().image(), "png", buffer);
+        exchange.getResponseHeaders().set("Content-Type", "image/png");
+        exchange.getResponseHeaders().set("X-Indexora-Page", Integer.toString(page.get().number()));
+        exchange.sendResponseHeaders(200, buffer.size());
+        buffer.writeTo(exchange.getResponseBody());
     }
 
     private void answer(HttpExchange ex) throws IOException {

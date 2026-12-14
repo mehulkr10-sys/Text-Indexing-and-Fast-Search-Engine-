@@ -87,6 +87,23 @@ askButton.onclick=async()=>{
             title.textContent=source.label+' '+source.name;
             passage.textContent=source.passage;
             details.append(title,passage);
+            details.addEventListener('toggle',async()=>{
+                if(!details.open || details.dataset.checked) return;
+                details.dataset.checked='true';
+                try {
+                    const response=await request('/pdf-citation',{method:'POST',body:JSON.stringify({id:source.id,passage:source.passage})});
+                    const page=response.headers.get('X-Indexora-Page'), image=document.createElement('img');
+                    image.alt='Highlighted original PDF, page '+page;
+                    image.style.maxWidth='100%';
+                    const url=URL.createObjectURL(await response.blob());
+                    image.onload=image.onerror=()=>URL.revokeObjectURL(url);
+                    image.src=url;
+                    title.textContent+=' · Page '+page;
+                    details.insertBefore(image,passage);
+                } catch(error) {
+                    // Keep the cited excerpt available when a page cannot be located.
+                }
+            });
             sources.append(details);
         }
     } catch(error){if(version===viewRequest) overview.textContent=error.message;}
