@@ -106,6 +106,8 @@ public class SettingsPage extends JPanel implements RefreshablePage {
             integrations.add(link);
         }
         sections.add(integrations);
+        sections.add(mainFrame.aiWorkspace().integrationSettings());
+        sections.add(integrationStatus());
         sections.add(saveBar);
 
         JScrollPane scroll = new JScrollPane(sections);
@@ -238,6 +240,55 @@ public class SettingsPage extends JPanel implements RefreshablePage {
         } catch (Exception ex) {
             ToastNotification.show(mainFrame, "Reset failed: " + ex.getMessage(), ToastNotification.Level.ERROR);
         }
+    }
+
+    private JPanel integrationStatus() {
+        var panel = new JPanel(new GridLayout(0, 2, 8, 6));
+        panel.setBorder(BorderFactory.createTitledBorder("Local integrations"));
+        addProbe(panel, "Test OCR", () -> runCheck(System.getProperty("indexora.ocr.executable", "tesseract"), "--version")
+                ? "Tesseract is available." : "Tesseract is unavailable. See AI_SETUP.md.");
+        addProbe(panel, "Test voice setup", () -> {
+            String model = System.getProperty("indexora.voice.model", System.getenv("INDEXORA_VOSK_MODEL"));
+            if (model == null || !java.nio.file.Files.isDirectory(Path.of(model))) return "Set INDEXORA_VOSK_MODEL to a model directory.";
+            if (!java.nio.file.Files.isRegularFile(Path.of("tools/voice_search.py"))) return "Voice helper is unavailable.";
+            String interpreter = java.nio.file.Files.isRegularFile(Path.of(".voice-env/Scripts/python.exe"))
+                    ? ".voice-env/Scripts/python.exe" : "python";
+            return runCheck(System.getProperty("indexora.voice.python", interpreter), "-c", "import vosk, sounddevice")
+                    ? "Model folder and voice dependencies found." : "Install Vosk and sounddevice. See AI_SETUP.md.";
+        });
+        addProbe(panel, "Test Qdrant", () -> {
+            var uri = java.net.URI.create("http://127.0.0.1:" + Integer.getInteger("indexora.qdrant.port", 6333) + "/readyz");
+            var request = java.net.http.HttpRequest.newBuilder(uri).timeout(java.time.Duration.ofSeconds(3)).build();
+            int status = java.net.http.HttpClient.newHttpClient().send(request, java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode();
+            return status == 200 ? "Qdrant is ready." : "Qdrant returned HTTP " + status + ".";
+        });
+        return panel;
+    }
+
+    private static void addProbe(JPanel panel, String name, java.util.concurrent.Callable<String> probe) {
+        var button = new JButton(name);
+        var status = new JLabel("Unchecked");
+        panel.add(button);
+        panel.add(status);
+        button.addActionListener(event -> {
+            button.setEnabled(false);
+            status.setText("Checking…");
+            new SwingWorker<String, Void>() {
+                protected String doInBackground() throws Exception { return probe.call(); }
+                protected void done() {
+                    button.setEnabled(true);
+                    try { status.setText(get()); }
+                    catch (Exception failure) { status.setText("Unavailable. Check setup in AI_SETUP.md."); }
+                }
+            }.execute();
+        });
+    }
+
+    private static boolean runCheck(String... command) throws Exception {
+        var process = new ProcessBuilder(command).redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        try { return process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS) && process.exitValue() == 0; }
+        finally { if (process.isAlive()) process.destroyForcibly(); }
     }
 
     @Override

@@ -144,6 +144,7 @@ public class MainFrame extends JFrame {
         IndexManagerPage indexPage = new IndexManagerPage(controller, this);
         SearchHistoryPage historyPage = new SearchHistoryPage(controller, this);
         PerformanceAnalyticsPage analyticsPage = new PerformanceAnalyticsPage(controller, this);
+        aiWorkspace = new AIWorkspace(controller);
         SettingsPage settingsPage = new SettingsPage(controller, this);
         AboutPage aboutPage = new AboutPage();
 
@@ -155,7 +156,6 @@ public class MainFrame extends JFrame {
         registerPage("Analytics", analyticsPage);
         registerPage("Settings", settingsPage);
         registerPage("About", aboutPage);
-        aiWorkspace = new AIWorkspace(controller);
         registerPage("AI", aiWorkspace);
         registerPage("Graph", new KnowledgeGraphPage(controller));
         registerPage("Web", new WebSearchPage(controller));

@@ -36,11 +36,6 @@ public final class AIWorkspace extends JPanel {
         conversations = new ConversationRepository(controller.getDatabaseManager());
         setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
         JPanel config = new JPanel(new GridLayout(0, 2, 8, 6));
-        field(config, "Provider", backend);
-        field(config, "Answer model", chat);
-        field(config, "Embedding model", embedding);
-        field(config, "Session API key", key);
-        field(config, "Timeout (seconds)", timeout);
         field(config, "Question", question);
         field(config, "Voice input",new com.textsearch.ui.components.VoiceButton(question::setText));
         field(config, "Conversation name", session);
@@ -53,12 +48,6 @@ public final class AIWorkspace extends JPanel {
         output.setLineWrap(true);
         output.setWrapStyleWord(true);
         add(new JScrollPane(output), BorderLayout.CENTER);
-        JButton test = new JButton("Test connection");
-        test.addActionListener(e -> {
-            AIProvider provider = provider();
-            run(() -> "Available models\n" + String.join("\n", provider.models()));
-        });
-        actions.add(test);
         JButton index = new JButton("Index embeddings");
         index.addActionListener(e -> {
             if (!consent("send document passages for embedding")) return;
@@ -327,6 +316,55 @@ public final class AIWorkspace extends JPanel {
     private AIProvider provider() {
         return new HttpAIProvider((HttpAIProvider.Backend) backend.getSelectedItem(), chat.getText(),
                 embedding.getText(), new String(key.getPassword()), Duration.ofSeconds((Integer) timeout.getValue()));
+    }
+
+    public JPanel integrationSettings() {
+        JPanel panel = new JPanel(new GridLayout(0, 2, 8, 6));
+        panel.setBorder(BorderFactory.createTitledBorder("Nexa provider"));
+        field(panel, "Provider", backend);
+        field(panel, "Answer model", chat);
+        field(panel, "Embedding model", embedding);
+        field(panel, "Session API key", key);
+        field(panel, "Timeout (seconds)", timeout);
+        JButton test = new JButton("Test connection");
+        JLabel status = new JLabel("Choose a provider to begin.");
+        backend.addActionListener(event -> status.setText("Configuration changed. Run the connection test."));
+        test.addActionListener(event -> {
+            var selected = backend.getSelectedItem();
+            if (selected == HttpAIProvider.Backend.Disabled) {
+                status.setText("Nexa is disabled.");
+                return;
+            }
+            var snapshot = provider();
+            String answerModel = chat.getText().strip(), vectorModel = embedding.getText().strip();
+            test.setEnabled(false);
+            status.setText("Checking provider…");
+            new SwingWorker<String, Void>() {
+                protected String doInBackground() throws Exception {
+                    var available = snapshot.models();
+                    return "Connected. Answer model: " + availability(available, answerModel)
+                            + ". Embedding model: " + availability(available, vectorModel) + ".";
+                }
+                protected void done() {
+                    test.setEnabled(true);
+                    if (backend.getSelectedItem() != selected || !answerModel.equals(chat.getText().strip())
+                            || !vectorModel.equals(embedding.getText().strip())) {
+                        status.setText("Configuration changed. Run the connection test.");
+                        return;
+                    }
+                    try { status.setText(get()); }
+                    catch (Exception error) { status.setText("Connection failed. Check the provider and session key."); }
+                }
+            }.execute();
+        });
+        panel.add(test);
+        panel.add(status);
+        return panel;
+    }
+
+    static String availability(java.util.List<String> models, String model) {
+        return models.contains(model) || (!model.contains(":") && models.contains(model + ":latest"))
+                ? "listed" : "missing from model list";
     }
 
     public AIProvider overviewProvider() {
