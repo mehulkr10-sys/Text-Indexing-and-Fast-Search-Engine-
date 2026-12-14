@@ -1,0 +1,7 @@
+{
+  "report": "Wetland monitoring",
+  "measurements": [
+    { "station": "North reed bed", "indicator": "turbidity", "condition": "sediment increased after rainfall" },
+    { "station": "South inlet", "indicator": "dissolved oxygen", "condition": "stable" }
+  ]
+}

@@ -26,7 +26,7 @@ class SampleCorpusIntegrationTest {
         try (AppController controller = new AppController(dbPath)) {
             DocumentService.ImportReport report = controller.getDocumentService()
                     .importPaths(List.of(sampleDir), true);
-            assertTrue(report.importedCount() >= 100, "Expected at least 100 sample docs, got " + report.importedCount());
+            assertTrue(report.importedCount() >= 108, "Expected at least 108 sample docs, got " + report.importedCount());
             assertEquals(0, report.failedCount(), "Unexpected failures: " + report.errors());
             importedTotal = report.importedCount();
 
@@ -43,6 +43,24 @@ class SampleCorpusIntegrationTest {
                     SearchQueryOptions.defaults("binary search tree", SearchMode.EXACT_PHRASE), true);
             assertTrue(phraseResp.totalMatches() >= 1);
 
+            for (var entry : java.util.Map.of(
+                    "telescope alignment", "observatory_schedule.html",
+                    "turbidity sediment", "water_quality.json",
+                    "terracotta conservator", "museum_catalog.xml",
+                    "meteorological forecast", "TemperatureConverter.java",
+                    "walking ridge", "trail_distance.py",
+                    "circulation overdue", "community_library.sql",
+                    "greenhouse regulator", "greenhouse_inventory.xlsx",
+                    "compass tidal", "coastal_navigation.pptx").entrySet()) {
+                var response = controller.getSearchService().executeSearch(
+                        SearchQueryOptions.defaults(entry.getKey(), SearchMode.ALL_WORDS), false);
+                assertTrue(response.allHits().stream().anyMatch(hit -> hit.document().name().equals(entry.getValue())),
+                        "Expected to find words inside " + entry.getValue());
+            }
+            var hiddenScript = controller.getSearchService().executeSearch(
+                    SearchQueryOptions.defaults("scriptcanary", SearchMode.ALL_WORDS), false);
+            assertEquals(0, hiddenScript.totalMatches());
+
             // Export CSVs to tempDir
             Path resultsCsv = ExportService.exportSearchResults("binary search tree",
                     phraseResp.allHits(), tempDir.resolve("results.csv"));
@@ -57,7 +75,11 @@ class SampleCorpusIntegrationTest {
             assertTrue(Files.size(statsCsv) > 100);
 
             // Update settings with stemming enabled and rebuild
-            controller.updateSettings(new AppSettings(false, SearchMode.BOOLEAN, 50, 15, true, true, true), true);
+            controller.updateSettings(new AppSettings(false, SearchMode.BOOLEAN, 50, 15, false, true, true), true);
+            var everyWord = controller.getSearchService().executeSearch(
+                    SearchQueryOptions.defaults("the telescope alignment", SearchMode.ALL_WORDS), false);
+            assertTrue(everyWord.allHits().stream().anyMatch(hit -> hit.document().name().equals("observatory_schedule.html")));
+            assertTrue(controller.getSearchEngine().getIndex().getAllTerms().contains("the"));
         }
 
         // Reopen fresh AppController against same SQLite DB and verify persistence
@@ -65,6 +87,7 @@ class SampleCorpusIntegrationTest {
             assertEquals(importedTotal, reopened.getSearchEngine().getIndex().getDocumentCount());
             assertFalse(reopened.getSettings().darkTheme());
             assertTrue(reopened.getSettings().enableStemming());
+            assertFalse(reopened.getSettings().removeStopWords());
             assertEquals(2, reopened.getSearchService().getTotalSearches());
         }
     }
