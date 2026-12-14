@@ -8,6 +8,29 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SemanticSearchTest {
+    @Test
+    @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named = "indexora.test.qdrant.port", matches = "[0-9]+")
+    void queriesRealQdrant(@TempDir Path temp) throws Exception {
+        int port = Integer.getInteger("indexora.test.qdrant.port");
+        try (var app = new AppController(temp.resolve("live.db"))) {
+            Path input = Files.writeString(temp.resolve("live.txt"), "paging and memory tables");
+            app.getDocumentService().importPaths(List.of(input), true);
+            var search = new SemanticSearch(app);
+            var provider = new Mock();
+            assertEquals(1, search.index(provider, 128, 16));
+            assertEquals(1, search.synchronizeQdrant(provider, 128, 16, port));
+            var qdrant = new QdrantIndex(port);
+            String collection = qdrant.collection(app.getDatabaseManager().getDbPath().toString(),
+                    provider.embeddingModel() + "/128/16", 2);
+            qdrant.ensure(collection, 2);
+            var evidence = new java.util.ArrayList<VectorRepository.Evidence>();
+            new VectorRepository(app.getDatabaseManager()).scan(provider.embeddingModel() + "/128/16", 2, evidence::add);
+            qdrant.upsert(collection, "live-test", evidence);
+            var hits = qdrant.query(collection, "live-test", new float[]{1, 0}, java.util.Set.of(evidence.get(0).id()));
+            assertEquals(1, hits.size());
+            assertEquals(1.0, hits.get(0).score(), 0.0001);
+        }
+    }
     @Test void synchronizesAndQueriesLoopbackQdrant(@TempDir Path temp) throws Exception {
         var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
         var requests = new java.util.concurrent.CopyOnWriteArrayList<String>();
