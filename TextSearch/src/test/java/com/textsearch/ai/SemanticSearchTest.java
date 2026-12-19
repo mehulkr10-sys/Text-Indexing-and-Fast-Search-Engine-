@@ -1,6 +1,6 @@
 package com.textsearch.ai;
 
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import java.nio.file.*;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -12,7 +12,7 @@ class SemanticSearchTest {
     @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named = "indexora.test.qdrant.port", matches = "[0-9]+")
     void queriesRealQdrant(@TempDir Path temp) throws Exception {
         int port = Integer.getInteger("indexora.test.qdrant.port");
-        try (var app = new AppController(temp.resolve("live.db"))) {
+        try (var app = new BackendAppController(temp.resolve("live.db"))) {
             Path input = Files.writeString(temp.resolve("live.txt"), "paging and memory tables");
             app.getDocumentService().importPaths(List.of(input), true);
             var search = new SemanticSearch(app);
@@ -46,7 +46,7 @@ class SemanticSearchTest {
             try (var out = exchange.getResponseBody()) { out.write(bytes); }
         });
         server.start();
-        try (var app = new AppController(temp.resolve("qdrant.db"))) {
+        try (var app = new BackendAppController(temp.resolve("qdrant.db"))) {
             Path file = Files.writeString(temp.resolve("systems.txt"), "paging and memory tables");
             app.getDocumentService().importPaths(List.of(file), true);
             var search = new SemanticSearch(app);
@@ -69,13 +69,13 @@ class SemanticSearchTest {
     @Test void indexesOnlyChangesAndRetrievesPersistedPassages(@TempDir Path temp) throws Exception {
         Path file=Files.writeString(temp.resolve("os.txt"),"paging uses address translation");
         Path db=temp.resolve("library.db");
-        try (var app=new AppController(db)) {
+        try (var app=new BackendAppController(db)) {
             app.getDocumentService().importPaths(List.of(file),true);
             var search=new SemanticSearch(app);
             assertEquals(1,search.index(new Mock(),128,16));
             assertEquals(0,search.index(new Mock(),128,16));
         }
-        try (var app=new AppController(db)) {
+        try (var app=new BackendAppController(db)) {
             var search=new SemanticSearch(app);
             var semantic=search.search(new Mock(),"memory",128,16,5,false,.5);
             assertEquals("os.txt",semantic.get(0).name());

@@ -90,7 +90,7 @@ public final class DocumentExtractor {
             case "HTML" -> extractHtml(path);
             case "PDF" -> extractPdf(path);
             case "DOCX" -> extractDocx(path);
-            case "PNG", "JPG", "JPEG", "BMP", "TIF", "TIFF" -> OcrService.read(path);
+            case "PNG", "JPG", "JPEG", "BMP", "TIF", "TIFF" -> BackendOcrService.read(path);
             default -> readTextFile(path);
         };
 
@@ -163,7 +163,7 @@ public final class DocumentExtractor {
                     var box=doc.getPage(i).getCropBox();
                     if(box.getWidth()*box.getHeight()*dpi*dpi/(72.0*72.0)>16000000) throw new IOException("Scanned page exceeds OCR pixel limit.");
                     var page=renderer.renderImageWithDPI(i,dpi,org.apache.pdfbox.rendering.ImageType.GRAY);
-                    try { result.append(OcrService.recognize(page)).append('\n'); } finally { page.flush(); }
+                    try { result.append(BackendOcrService.recognize(page)).append('\n'); } finally { page.flush(); }
                 }
                 return result.toString();
             }

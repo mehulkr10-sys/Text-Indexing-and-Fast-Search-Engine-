@@ -1,6 +1,6 @@
 package com.textsearch.services;
 
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.AppSettings;
 import com.textsearch.models.SearchMode;
 import com.textsearch.models.SearchQueryOptions;
@@ -23,8 +23,8 @@ class SampleCorpusIntegrationTest {
 
         Path dbPath = tempDir.resolve("corpus.db");
         int importedTotal;
-        try (AppController controller = new AppController(dbPath)) {
-            DocumentService.ImportReport report = controller.getDocumentService()
+        try (BackendAppController controller = new BackendAppController(dbPath)) {
+            BackendDocumentService.ImportReport report = controller.getDocumentService()
                     .importPaths(List.of(sampleDir), true);
             assertEquals(108, report.importedCount());
             assertEquals(0, report.failedCount(), "Unexpected failures: " + report.errors());
@@ -80,15 +80,15 @@ class SampleCorpusIntegrationTest {
             assertEquals(0, hiddenScript.totalMatches());
 
             // Export CSVs to tempDir
-            Path resultsCsv = ExportService.exportSearchResults("binary search tree",
+            Path resultsCsv = BackendExportService.exportSearchResults("binary search tree",
                     phraseResp.allHits(), tempDir.resolve("results.csv"));
             assertTrue(Files.size(resultsCsv) > 50);
 
-            Path histCsv = ExportService.exportSearchHistory(
+            Path histCsv = BackendExportService.exportSearchHistory(
                     controller.getSearchService().getHistory(null, null, 50), tempDir.resolve("history.csv"));
             assertTrue(Files.size(histCsv) > 40);
 
-            Path statsCsv = ExportService.exportIndexStats(
+            Path statsCsv = BackendExportService.exportIndexStats(
                     controller.getSearchEngine().getIndex(), tempDir.resolve("index_stats.csv"));
             assertTrue(Files.size(statsCsv) > 100);
 
@@ -100,8 +100,8 @@ class SampleCorpusIntegrationTest {
             assertTrue(controller.getSearchEngine().getIndex().getAllTerms().contains("the"));
         }
 
-        // Reopen fresh AppController against same SQLite DB and verify persistence
-        try (AppController reopened = new AppController(dbPath)) {
+        // Reopen fresh BackendAppController against same SQLite DB and verify persistence
+        try (BackendAppController reopened = new BackendAppController(dbPath)) {
             assertEquals(importedTotal, reopened.getSearchEngine().getIndex().getDocumentCount());
             assertFalse(reopened.getSettings().darkTheme());
             assertTrue(reopened.getSettings().enableStemming());

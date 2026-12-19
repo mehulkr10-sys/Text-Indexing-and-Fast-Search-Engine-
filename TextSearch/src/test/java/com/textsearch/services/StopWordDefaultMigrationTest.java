@@ -1,6 +1,6 @@
 package com.textsearch.services;
 
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.*;
 import java.nio.file.*;
 import java.util.List;
@@ -13,7 +13,7 @@ class StopWordDefaultMigrationTest {
         for (boolean explicitPreference : new boolean[]{false, true}) {
             Path database = folder.resolve("legacy-" + explicitPreference + ".db");
             Path input = Files.writeString(folder.resolve("notes-" + explicitPreference + ".txt"), "the telescope alignment");
-            try (var old = new AppController(database)) {
+            try (var old = new BackendAppController(database)) {
                 old.updateSettings(new AppSettings(false, SearchMode.ALL_WORDS, 100, 14, true, false, true), true);
                 assertEquals(1, old.getDocumentService().importPaths(List.of(input), true).importedCount());
                 assertTrue(old.getSearchEngine().getIndex().getPostings("the").isEmpty());
@@ -26,7 +26,7 @@ class StopWordDefaultMigrationTest {
                     return null;
                 });
             }
-            try (var upgraded = new AppController(database)) {
+            try (var upgraded = new BackendAppController(database)) {
                 assertEquals(explicitPreference, upgraded.getSettings().removeStopWords());
                 var options = SearchQueryOptions.defaults("the", SearchMode.ALL_WORDS);
                 assertEquals(explicitPreference ? 0 : 1, upgraded.getSearchService().executeSearch(options, false).totalMatches());

@@ -9,11 +9,11 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SearchEngineTest {
-    private SearchEngine engine;
+    private BackendSearchEngine engine;
 
     @BeforeEach
     void setUp() {
-        engine = new SearchEngine(new TextPreprocessor(true, false));
+        engine = new BackendSearchEngine(new TextPreprocessor(true, false));
         List<DocumentRecord> docs = List.of(
                 new DocumentRecord(1L, "dsa.txt", "Binary search tree and inverted index structures in Java."),
                 new DocumentRecord(2L, "java_guide.txt", "Java programming language with Swing and FlatLaf desktop UI."),

@@ -1,6 +1,6 @@
 package com.textsearch.services;
 
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.repositories.DocumentActivityRepository;
 import java.nio.file.*;
 import java.util.List;
@@ -26,7 +26,7 @@ class LibraryActivityTest {
         Path file = Files.writeString(nested.resolve("memory.txt"), "Paging lecture");
         Path database = temp.resolve("db.sqlite");
         long id;
-        try (var app = new AppController(database)) {
+        try (var app = new BackendAppController(database)) {
             var monitor = app.getFolderMonitor();
             monitor.preferences(45, ".git,*.csv");
             monitor.configure(root, false);
@@ -39,7 +39,7 @@ class LibraryActivityTest {
             activity.opened(id);
             monitor.configure(root, true);
         }
-        try (var app = new AppController(database)) {
+        try (var app = new BackendAppController(database)) {
             var monitor = app.getFolderMonitor();
             assertEquals(45, monitor.intervalSeconds());
             assertTrue(monitor.ignoredPatterns().contains("*.csv"));

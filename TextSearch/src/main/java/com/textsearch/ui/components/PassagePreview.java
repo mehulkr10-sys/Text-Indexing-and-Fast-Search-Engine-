@@ -1,7 +1,7 @@
 package com.textsearch.ui.components;
 
 import com.textsearch.ai.GroundedAnswers.Citation;
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.repositories.DocumentRepository;
 import javax.swing.*;
 import java.awt.BorderLayout;
@@ -10,7 +10,7 @@ import java.awt.Component;
 public final class PassagePreview {
     private PassagePreview() {}
 
-    public static JButton button(AppController app, Component owner, Citation citation) {
+    public static JButton button(BackendAppController app, Component owner, Citation citation) {
         var source = citation.source();
         var button = new JButton(citation.label() + " " + source.name());
         button.addActionListener(event -> {
@@ -32,7 +32,7 @@ public final class PassagePreview {
         return button;
     }
 
-    private static void show(AppController app, Component owner, Citation citation,
+    private static void show(BackendAppController app, Component owner, Citation citation,
                              java.util.Optional<com.textsearch.services.PdfCitationPreview.Page> page) {
             var source = citation.source();
             var passage = new JTextArea(source.text(), 12, 52);

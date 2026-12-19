@@ -3,7 +3,7 @@ package com.textsearch.services;
 import com.textsearch.algorithms.InvertedIndex;
 import com.textsearch.algorithms.PostingLinkedList;
 import com.textsearch.database.DatabaseManager;
-import com.textsearch.engine.SearchEngine;
+import com.textsearch.engine.BackendSearchEngine;
 import com.textsearch.models.DocumentRecord;
 import com.textsearch.models.IndexStats;
 import com.textsearch.models.IndexingLogEntry;
@@ -19,19 +19,19 @@ import java.util.List;
 /**
  * Coordinates index initialization, full rebuilds, integrity verification, and recovery.
  */
-public class IndexService {
+public class BackendIndexService {
     private final DatabaseManager db;
     private final DocumentRepository documentRepo;
     private final IndexRepository indexRepo;
     private final AnalyticsRepository analyticsRepo;
-    private final SearchEngine engine;
+    private final BackendSearchEngine engine;
     private volatile String lastIndexedTimestamp = "Never";
 
-    public IndexService(DatabaseManager db,
+    public BackendIndexService(DatabaseManager db,
                         DocumentRepository documentRepo,
                         IndexRepository indexRepo,
                         AnalyticsRepository analyticsRepo,
-                        SearchEngine engine) {
+                        BackendSearchEngine engine) {
         this.db = db;
         this.documentRepo = documentRepo;
         this.indexRepo = indexRepo;

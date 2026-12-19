@@ -1,10 +1,10 @@
 package com.textsearch.ui.pages;
 
 import com.textsearch.config.ThemeManager;
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.BenchmarkResult;
-import com.textsearch.services.BenchmarkService;
-import com.textsearch.ui.MainFrame;
+import com.textsearch.services.BackendBenchmarkService;
+import com.textsearch.ui.FrontendMainWindow;
 import com.textsearch.ui.components.ChartThemeHelper;
 import com.textsearch.ui.components.IconFactory;
 import com.textsearch.ui.components.RoundedPanel;
@@ -26,10 +26,10 @@ import java.awt.*;
  * Interactive Performance Analytics page running genuine warm-up + multi-iteration
  * benchmarks across equivalent algorithm pairs and plotting JFreeChart comparisons.
  */
-public class PerformanceAnalyticsPage extends JPanel implements RefreshablePage {
-    private BenchmarkService.SuiteReport lastReport;
-    private final AppController controller;
-    private final MainFrame mainFrame;
+public class FrontendPerformanceAnalyticsPage extends JPanel implements FrontendRefreshablePage {
+    private BackendBenchmarkService.SuiteReport lastReport;
+    private final BackendAppController controller;
+    private final FrontendMainWindow mainFrame;
 
     private final JTextField keywordField = new JTextField("java", 12);
     private final JTextField phraseField = new JTextField("binary search tree", 18);
@@ -68,7 +68,7 @@ public class PerformanceAnalyticsPage extends JPanel implements RefreshablePage 
         }
     }
 
-    public PerformanceAnalyticsPage(AppController controller, MainFrame mainFrame) {
+    public FrontendPerformanceAnalyticsPage(BackendAppController controller, FrontendMainWindow mainFrame) {
         this.controller = controller;
         this.mainFrame = mainFrame;
 
@@ -194,8 +194,8 @@ public class PerformanceAnalyticsPage extends JPanel implements RefreshablePage 
                 return null;
             }
             protected void done() {
-                try { get(); JOptionPane.showMessageDialog(PerformanceAnalyticsPage.this, "Saved " + path); }
-                catch (Exception failure) { JOptionPane.showMessageDialog(PerformanceAnalyticsPage.this, failure.getMessage()); }
+                try { get(); JOptionPane.showMessageDialog(FrontendPerformanceAnalyticsPage.this, "Saved " + path); }
+                catch (Exception failure) { JOptionPane.showMessageDialog(FrontendPerformanceAnalyticsPage.this, failure.getMessage()); }
             }
         }.execute();
     }
@@ -216,9 +216,9 @@ public class PerformanceAnalyticsPage extends JPanel implements RefreshablePage 
         String kw = keywordField.getText();
         String phrase = phraseField.getText();
 
-        new SwingWorker<BenchmarkService.SuiteReport, Void>() {
+        new SwingWorker<BackendBenchmarkService.SuiteReport, Void>() {
             @Override
-            protected BenchmarkService.SuiteReport doInBackground() {
+            protected BackendBenchmarkService.SuiteReport doInBackground() {
                 return controller.getBenchmarkService().runSuite(kw, phrase, syntheticCount);
             }
 
@@ -236,7 +236,7 @@ public class PerformanceAnalyticsPage extends JPanel implements RefreshablePage 
         }.execute();
     }
 
-    private void renderReport(BenchmarkService.SuiteReport report) {
+    private void renderReport(BackendBenchmarkService.SuiteReport report) {
         lastReport = report;
         docsCard.setStat(FormatUtils.formatNumber(report.documentCount()),
                 FormatUtils.formatNumber(report.uniqueTerms()) + " unique terms");

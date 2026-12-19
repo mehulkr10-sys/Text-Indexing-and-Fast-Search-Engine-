@@ -1,10 +1,10 @@
 package com.textsearch.ui.pages;
 
 import com.textsearch.config.ThemeManager;
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.DocumentRecord;
 import com.textsearch.repositories.DocumentActivityRepository;
-import com.textsearch.ui.MainFrame;
+import com.textsearch.ui.FrontendMainWindow;
 import com.textsearch.ui.components.EmptyStatePanel;
 import com.textsearch.ui.components.IconFactory;
 import com.textsearch.ui.components.RoundedPanel;
@@ -30,9 +30,9 @@ import java.util.Locale;
  * Document Library page supporting multi-format import (TXT, PDF, DOCX, CSV, MD, HTML),
  * drag-and-drop, folder import, metadata editing, bulk deletion, reindexing, and previews.
  */
-public class DocumentLibraryPage extends JPanel implements RefreshablePage {
-    private final AppController controller;
-    private final MainFrame mainFrame;
+public class FrontendDocumentLibraryPage extends JPanel implements FrontendRefreshablePage {
+    private final BackendAppController controller;
+    private final FrontendMainWindow mainFrame;
     private final DocumentActivityRepository activity;
     private java.util.Map<Long, DocumentActivityRepository.Activity> activityById = java.util.Map.of();
     private final JComboBox<String> collection = new JComboBox<>(new String[]{"All documents", "Favorites", "Recently opened"});
@@ -62,7 +62,7 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
     private List<DocumentRecord> allDocs = List.of();
     private List<DocumentRecord> filteredDocs = List.of();
 
-    public DocumentLibraryPage(AppController controller, MainFrame mainFrame) {
+    public FrontendDocumentLibraryPage(BackendAppController controller, FrontendMainWindow mainFrame) {
         this.controller = controller;
         this.mainFrame = mainFrame;
         this.activity = new DocumentActivityRepository(controller.getDatabaseManager());
@@ -669,11 +669,11 @@ public class DocumentLibraryPage extends JPanel implements RefreshablePage {
                 return false;
             }
             if ("Sample Documents".equals(cat)
-                    && !com.textsearch.services.DocumentService.SAMPLE_CATEGORY.equals(d.category())) {
+                    && !com.textsearch.services.BackendDocumentService.SAMPLE_CATEGORY.equals(d.category())) {
                 return false;
             }
             if ("User Uploaded".equals(cat)
-                    && com.textsearch.services.DocumentService.SAMPLE_CATEGORY.equals(d.category())) {
+                    && com.textsearch.services.BackendDocumentService.SAMPLE_CATEGORY.equals(d.category())) {
                 return false;
             }
             if (!q.isEmpty()) {

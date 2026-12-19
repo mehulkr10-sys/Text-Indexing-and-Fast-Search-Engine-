@@ -1,6 +1,6 @@
 package com.textsearch.services;
 
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import java.net.URI;
 import java.net.http.*;
 import java.nio.file.*;
@@ -11,8 +11,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class BrowserInterfaceTest {
     @Test void requiresTokenAndSearchesExistingLibrary(@TempDir Path dir) throws Exception {
-        try (var app = new AppController(dir.resolve("test.db"));
-             var browser = new BrowserInterface(app, () -> new com.textsearch.ai.AIProvider() {
+        try (var app = new BackendAppController(dir.resolve("test.db"));
+             var browser = new BackendBrowserServer(app, () -> new com.textsearch.ai.AIProvider() {
                  public java.util.List<String> models() { return java.util.List.of("test"); }
                  public String embeddingModel() { return "test"; }
                  public float[] embed(String text) { return new float[]{1}; }

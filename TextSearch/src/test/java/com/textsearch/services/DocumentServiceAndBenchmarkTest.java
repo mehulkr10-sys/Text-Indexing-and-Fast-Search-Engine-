@@ -1,6 +1,6 @@
 package com.textsearch.services;
 
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.SearchMode;
 import com.textsearch.models.SearchQueryOptions;
 import com.textsearch.models.SearchResponse;
@@ -63,8 +63,8 @@ class DocumentServiceAndBenchmarkTest {
         Path unsupported = tempDir.resolve("image.png");
         Files.writeString(unsupported, "not a png");
 
-        try (AppController controller = new AppController(tempDir.resolve("app.db"))) {
-            DocumentService.ImportReport report = controller.getDocumentService().importPaths(
+        try (BackendAppController controller = new BackendAppController(tempDir.resolve("app.db"))) {
+            BackendDocumentService.ImportReport report = controller.getDocumentService().importPaths(
                     List.of(txt, dupTxt, md, html, pdf, docx, emptyFile, unsupported), true);
 
             assertEquals(5, report.importedCount());
@@ -80,7 +80,7 @@ class DocumentServiceAndBenchmarkTest {
             assertEquals(0, htmlHit.totalMatches()); // script tag stripped
 
             // Benchmark suite runs cleanly without errors
-            BenchmarkService.SuiteReport bench = controller.getBenchmarkService().runSuite("java", "inverted index", 100);
+            BackendBenchmarkService.SuiteReport bench = controller.getBenchmarkService().runSuite("java", "inverted index", 100);
             assertEquals(100, bench.documentCount());
             assertEquals(9, bench.results().size());
             var phraseCounts = bench.results().stream().filter(result -> result.category().equals("Exact Phrase Matching"))

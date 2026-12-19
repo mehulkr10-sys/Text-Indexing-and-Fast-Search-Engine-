@@ -1,11 +1,11 @@
 package com.textsearch.ui.pages;
 
 import com.textsearch.config.ThemeManager;
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.DocumentRecord;
 import com.textsearch.models.IndexStats;
 import com.textsearch.models.SearchHistoryEntry;
-import com.textsearch.ui.MainFrame;
+import com.textsearch.ui.FrontendMainWindow;
 import com.textsearch.ui.components.ChartThemeHelper;
 import com.textsearch.ui.components.IconFactory;
 import com.textsearch.ui.components.RoundedPanel;
@@ -28,9 +28,9 @@ import java.util.Map;
 /**
  * Interactive Dashboard displaying real-time corpus, index, search, and storage analytics.
  */
-public class DashboardPage extends JPanel implements RefreshablePage {
-    private final AppController controller;
-    private final MainFrame mainFrame;
+public class FrontendDashboardPage extends JPanel implements FrontendRefreshablePage {
+    private final BackendAppController controller;
+    private final FrontendMainWindow mainFrame;
 
     private final StatCard docsCard;
     private final StatCard wordsCard;
@@ -58,7 +58,7 @@ public class DashboardPage extends JPanel implements RefreshablePage {
         public boolean isCellEditable(int r, int c) { return false; }
     };
 
-    public DashboardPage(AppController controller, MainFrame mainFrame) {
+    public FrontendDashboardPage(BackendAppController controller, FrontendMainWindow mainFrame) {
         this.controller = controller;
         this.mainFrame = mainFrame;
 

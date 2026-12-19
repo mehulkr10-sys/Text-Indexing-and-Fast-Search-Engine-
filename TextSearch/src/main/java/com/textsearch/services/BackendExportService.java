@@ -18,10 +18,10 @@ import java.util.List;
 /**
  * Exports search results, search history, and index vocabulary statistics to CSV files.
  */
-public final class ExportService {
+public final class BackendExportService {
     private static final DateTimeFormatter FILE_TS = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
 
-    private ExportService() {
+    private BackendExportService() {
     }
 
     public static Path exportSearchResults(String query, List<SearchHit> hits, Path targetFile) throws IOException {

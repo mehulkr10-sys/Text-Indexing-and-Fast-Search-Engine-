@@ -1,11 +1,11 @@
 package com.textsearch.ui.pages;
 
 import com.textsearch.config.ThemeManager;
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.IndexStats;
 import com.textsearch.models.SearchHistoryEntry;
 import com.textsearch.models.SearchMode;
-import com.textsearch.ui.MainFrame;
+import com.textsearch.ui.FrontendMainWindow;
 import com.textsearch.ui.components.BrandWordmark;
 import com.textsearch.ui.components.IconFactory;
 import com.textsearch.ui.components.PillSearchBar;
@@ -21,9 +21,9 @@ import java.util.List;
 /**
  * Google-inspired clean default homepage centered around the TextSearch wordmark and pill search bar.
  */
-public class HomePage extends JPanel implements RefreshablePage {
-    private final AppController controller;
-    private final MainFrame mainFrame;
+public class FrontendHomePage extends JPanel implements FrontendRefreshablePage {
+    private final BackendAppController controller;
+    private final FrontendMainWindow mainFrame;
 
     private final PillSearchBar searchBar = new PillSearchBar(50, true);
     private final JLabel subtitleLabel = new JLabel("Search smarter. Find faster. Understand deeper.");
@@ -54,7 +54,7 @@ public class HomePage extends JPanel implements RefreshablePage {
     };
     private boolean indexHealthy = true;
 
-    public HomePage(AppController controller, MainFrame mainFrame) {
+    public FrontendHomePage(BackendAppController controller, FrontendMainWindow mainFrame) {
         this.controller = controller;
         this.mainFrame = mainFrame;
 

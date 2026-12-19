@@ -1,14 +1,14 @@
 package com.textsearch.ui.pages;
 
 import com.textsearch.ai.*;
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import javax.swing.*;
 import java.awt.*;
 import java.time.Duration;
 import java.util.concurrent.Callable;
 
-public final class AIWorkspace extends JPanel {
-    private final AppController controller;
+public final class FrontendNexaWorkspace extends JPanel {
+    private final BackendAppController controller;
     private final JComboBox<HttpAIProvider.Backend> backend = new JComboBox<>(HttpAIProvider.Backend.values());
     private final JTextField chat = new JTextField("qwen2.5:1.5b", 16);
     private final JTextField embedding = new JTextField("nomic-embed-text", 16);
@@ -29,7 +29,7 @@ public final class AIWorkspace extends JPanel {
     private final ConversationRepository conversations;
     private java.util.Set<Long> scope = java.util.Set.of();
 
-    public AIWorkspace(AppController controller) {
+    public FrontendNexaWorkspace(BackendAppController controller) {
         super(new BorderLayout(8, 8));
         this.controller = controller;
         this.search = new SemanticSearch(controller);
@@ -275,7 +275,7 @@ public final class AIWorkspace extends JPanel {
                     var docs=get();
                     var list=new JList<>(docs.stream().map(d -> d.category()+" / "+d.name()).toArray(String[]::new));
                     list.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
-                    if (JOptionPane.showConfirmDialog(AIWorkspace.this,new JScrollPane(list),"Select documents (empty = entire collection)",
+                    if (JOptionPane.showConfirmDialog(FrontendNexaWorkspace.this,new JScrollPane(list),"Select documents (empty = entire collection)",
                             JOptionPane.OK_CANCEL_OPTION)==JOptionPane.OK_OPTION) {
                         var selected=new java.util.HashSet<Long>();
                         for(int i:list.getSelectedIndices()) selected.add(docs.get(i).id());

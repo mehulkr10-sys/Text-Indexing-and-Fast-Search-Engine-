@@ -2,7 +2,7 @@ package com.textsearch.services;
 
 import com.sun.net.httpserver.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.*;
 import java.io.IOException;
 import java.net.*;
@@ -10,20 +10,20 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
 
-public final class BrowserInterface implements AutoCloseable {
-    private final AppController app;
+public final class BackendBrowserServer implements AutoCloseable {
+    private final BackendAppController app;
     private final HttpServer server;
     private final ExecutorService workers;
     private final String token=UUID.randomUUID().toString();
     private final ObjectMapper json=new ObjectMapper();
     private final String host;
     private final java.util.function.Supplier<com.textsearch.ai.AIProvider> ai;
-    public BrowserInterface(AppController app) throws IOException {
+    public BackendBrowserServer(BackendAppController app) throws IOException {
         this(app, () -> new com.textsearch.ai.HttpAIProvider(com.textsearch.ai.HttpAIProvider.Backend.Ollama,
                 System.getProperty("indexora.browser.model", "qwen2.5:1.5b"), "nomic-embed-text", "",
                 java.time.Duration.ofSeconds(45)));
     }
-    BrowserInterface(AppController app, java.util.function.Supplier<com.textsearch.ai.AIProvider> ai) throws IOException {
+    BackendBrowserServer(BackendAppController app, java.util.function.Supplier<com.textsearch.ai.AIProvider> ai) throws IOException {
         this.app=app;
         this.ai=ai;
         server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),8);
@@ -51,8 +51,8 @@ public final class BrowserInterface implements AutoCloseable {
                 send(ex,405,"text/plain","Method unavailable"); return;
             }
             if(path.equals("/") || path.equals("/app.js")) {
-                String resource=path.equals("/")?"index.html":"app.js";
-                try(var in=BrowserInterface.class.getResourceAsStream("/browser/"+resource)) {
+                String resource=path.equals("/")?"frontend-search.html":"frontend-search.js";
+                try(var in=BackendBrowserServer.class.getResourceAsStream("/browser/"+resource)) {
                     send(ex,200,path.equals("/")?"text/html":"application/javascript",new String(Objects.requireNonNull(in).readAllBytes(),StandardCharsets.UTF_8));
                 }
                 return;

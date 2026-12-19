@@ -1,6 +1,6 @@
 package com.textsearch.ui.pages;
 
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.DocumentRecord;
 import javax.swing.*;
 import java.awt.*;
@@ -10,11 +10,11 @@ import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
 
-public final class KnowledgeGraphPage extends JPanel implements RefreshablePage {
+public final class FrontendKnowledgeGraphPage extends JPanel implements FrontendRefreshablePage {
     record Node(String label,double x,double y,Color color,DocumentRecord doc) {}
     record Edge(Node from,Node to,int weight, boolean semantic) {}
     record Graph(List<Node> nodes,List<Edge> edges) {}
-    private final AppController app;
+    private final BackendAppController app;
     private final Drawing drawing=new Drawing();
     private Graph graph=new Graph(List.of(),List.of());
     private final JTextField filter=new JTextField(16);
@@ -22,7 +22,7 @@ public final class KnowledgeGraphPage extends JPanel implements RefreshablePage 
     private Node selected;
     private double zoom=1,dx,dy;
     private int generation;
-    public KnowledgeGraphPage(AppController app) {
+    public FrontendKnowledgeGraphPage(BackendAppController app) {
         super(new BorderLayout()); this.app=app;
         JPanel tools=new JPanel(new FlowLayout(FlowLayout.LEFT));
         tools.add(new JLabel("Find node"));tools.add(filter);

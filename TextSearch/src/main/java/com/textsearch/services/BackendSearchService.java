@@ -1,6 +1,6 @@
 package com.textsearch.services;
 
-import com.textsearch.engine.SearchEngine;
+import com.textsearch.engine.BackendSearchEngine;
 import com.textsearch.models.SearchHistoryEntry;
 import com.textsearch.models.SearchQueryOptions;
 import com.textsearch.models.SearchResponse;
@@ -18,8 +18,8 @@ import java.util.Set;
  * Coordinates search execution, autocomplete suggestions, search history persistence,
  * and search analytics metrics.
  */
-public class SearchService {
-    private final SearchEngine engine;
+public class BackendSearchService {
+    private final BackendSearchEngine engine;
     private final SearchHistoryRepository historyRepo;
     private static final Map<String, String> RELATED_TERMS = Map.ofEntries(
             Map.entry("memory management", "virtual memory paging"),
@@ -31,7 +31,7 @@ public class SearchService {
             Map.entry("optical character recognition", "ocr"),
             Map.entry("retrieval augmented generation", "rag"));
 
-    public SearchService(SearchEngine engine, SearchHistoryRepository historyRepo) {
+    public BackendSearchService(BackendSearchEngine engine, SearchHistoryRepository historyRepo) {
         this.engine = engine;
         this.historyRepo = historyRepo;
     }
@@ -49,7 +49,7 @@ public class SearchService {
                         keywords
                 );
             } catch (SQLException ex) {
-                AppLogger.error(SearchService.class, "Failed to record search history", ex);
+                AppLogger.error(BackendSearchService.class, "Failed to record search history", ex);
             }
         }
         return response;

@@ -2,10 +2,10 @@ package com.textsearch.ui.pages;
 
 import com.textsearch.algorithms.KMPMatcher;
 import com.textsearch.config.ThemeManager;
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.*;
-import com.textsearch.services.ExportService;
-import com.textsearch.ui.MainFrame;
+import com.textsearch.services.BackendExportService;
+import com.textsearch.ui.FrontendMainWindow;
 import com.textsearch.ui.components.*;
 import com.textsearch.utils.FormatUtils;
 
@@ -24,9 +24,9 @@ import java.util.List;
  * orange-underlined mode tabs, collapsible Tools/filters bar, clean clickable result cards
  * with #FF781F orange titles, inline preview pane with keyword highlighting, and pagination.
  */
-public class SearchPage extends JPanel implements RefreshablePage {
-    private final AppController controller;
-    private final MainFrame mainFrame;
+public class FrontendSearchPage extends JPanel implements FrontendRefreshablePage {
+    private final BackendAppController controller;
+    private final FrontendMainWindow mainFrame;
     private final JTextArea overview = new JTextArea(4, 40);
     private final JScrollPane overviewScroll = new JScrollPane(overview);
     private SwingWorker<com.textsearch.ai.GroundedAnswers.Answer,String> overviewTask;
@@ -90,7 +90,7 @@ public class SearchPage extends JPanel implements RefreshablePage {
         }
     }
 
-    public SearchPage(AppController controller, MainFrame mainFrame) {
+    public FrontendSearchPage(BackendAppController controller, FrontendMainWindow mainFrame) {
         this.controller = controller;
         this.mainFrame = mainFrame;
         this.activeMode = controller.getSettings().defaultSearchMode();
@@ -478,12 +478,12 @@ public class SearchPage extends JPanel implements RefreshablePage {
             protected void done() {
                 try {
                     var docs = get();
-                    if (docs.isEmpty()) { JOptionPane.showMessageDialog(SearchPage.this, "Import documents to see them here."); return; }
+                    if (docs.isEmpty()) { JOptionPane.showMessageDialog(FrontendSearchPage.this, "Import documents to see them here."); return; }
                     var names = docs.stream().map(DocumentRecord::name).toArray(String[]::new);
                     var list = new JList<>(names);
                     list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
                     list.setSelectedIndex(0);
-                    if (JOptionPane.showConfirmDialog(SearchPage.this, new JScrollPane(list), "Recently added documents",
+                    if (JOptionPane.showConfirmDialog(FrontendSearchPage.this, new JScrollPane(list), "Recently added documents",
                             JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION && list.getSelectedIndex() >= 0) {
                         var document = docs.get(list.getSelectedIndex());
                         new SwingWorker<Void, Void>() {
@@ -493,11 +493,11 @@ public class SearchPage extends JPanel implements RefreshablePage {
                                 return null;
                             }
                             protected void done() {
-                                try { get(); } catch (Exception failure) { JOptionPane.showMessageDialog(SearchPage.this, failure.getMessage()); }
+                                try { get(); } catch (Exception failure) { JOptionPane.showMessageDialog(FrontendSearchPage.this, failure.getMessage()); }
                             }
                         }.execute();
                     }
-                } catch (Exception failure) { JOptionPane.showMessageDialog(SearchPage.this, failure.getMessage()); }
+                } catch (Exception failure) { JOptionPane.showMessageDialog(FrontendSearchPage.this, failure.getMessage()); }
             }
         }.execute();
     }
@@ -528,7 +528,7 @@ public class SearchPage extends JPanel implements RefreshablePage {
                 try {
                     var answer = get();
                     overview.setText(answer.text());
-                    for (var citation : answer.citations()) overviewSources.add(PassagePreview.button(controller, SearchPage.this, citation));
+                    for (var citation : answer.citations()) overviewSources.add(PassagePreview.button(controller, FrontendSearchPage.this, citation));
                     overviewSources.revalidate();
                     overviewSources.repaint();
                 } catch(Exception ex) { overview.setText("AI overview unavailable: "+ex.getMessage()); }
@@ -710,7 +710,7 @@ public class SearchPage extends JPanel implements RefreshablePage {
             return;
         }
         try {
-            Path exported = ExportService.exportSearchResults(searchBar.getText(), lastResponse.allHits(), null);
+            Path exported = BackendExportService.exportSearchResults(searchBar.getText(), lastResponse.allHits(), null);
             ToastNotification.show(mainFrame, "Exported CSV: " + exported.getFileName(), ToastNotification.Level.SUCCESS);
         } catch (Exception ex) {
             ToastNotification.show(mainFrame, "Export failed: " + ex.getMessage(), ToastNotification.Level.ERROR);

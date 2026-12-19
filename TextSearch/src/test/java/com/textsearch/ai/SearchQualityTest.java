@@ -1,6 +1,6 @@
 package com.textsearch.ai;
 
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.SearchMode;
 import com.textsearch.models.SearchQueryOptions;
 import java.nio.file.Files;
@@ -16,7 +16,7 @@ class SearchQualityTest {
         var memory = Files.writeString(folder.resolve("memory.txt"), "Virtual memory uses paging to map physical frames.");
         var hindi = Files.writeString(folder.resolve("rain.txt"), "जल चक्र में वर्षा और वाष्पीकरण होता है।");
         var distractor = Files.writeString(folder.resolve("finance.txt"), "An investment portfolio comprises assets.");
-        try (var app = new AppController(folder.resolve("quality.db"))) {
+        try (var app = new BackendAppController(folder.resolve("quality.db"))) {
             app.getDocumentService().importPaths(List.of(memory, hindi, distractor), true);
             var search = new SemanticSearch(app);
             var provider = new FixtureEmbeddings();

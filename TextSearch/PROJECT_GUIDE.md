@@ -16,22 +16,22 @@ Students, researchers, and engineers accumulate dozens or thousands of heterogen
 ```text
 +-------------------------------------------------------------------+
 |                        UI Layer (com.textsearch.ui)               |
-|  MainFrame | SidebarNav | Dashboard | Search | Library | Index    |
+|  FrontendMainWindow | SidebarNav | Dashboard | Search | Library | Index    |
 |  History   | Analytics  | Settings  | About  | ToastNotification  |
 +----------------------------------+--------------------------------+
                                    | calls / SwingWorker
                                    v
 +-------------------------------------------------------------------+
 |                 Controller (com.textsearch.controllers)           |
-|                           AppController                           |
+|                           BackendAppController                           |
 +------------------+-----------------------------------+------------+
                    |                                   |
                    v                                   v
 +-----------------------------------+  +----------------------------+
 | Services (com.textsearch.services)|  | Engine & DSA               |
-| DocumentService | SearchService   |  | (engine / algorithms)      |
-| IndexService    | BenchmarkService|  | SearchEngine, InvertedIndex|
-| ExportService   | BackupService   |  | Trie, KMP, RabinKarp, etc. |
+| BackendDocumentService | BackendSearchService   |  | (engine / algorithms)      |
+| BackendIndexService    | BackendBenchmarkService|  | BackendSearchEngine, InvertedIndex|
+| BackendExportService   | BackendBackupService   |  | Trie, KMP, RabinKarp, etc. |
 +------------------+----------------+  +----------------------------+
                    |
                    v
@@ -113,10 +113,10 @@ erDiagram
 ```
 
 ## 6. Application Workflow
-1. **Startup**: `Main` initializes `AppLogger` and `AppController`. `DatabaseManager` opens `data/search.db`, enables `PRAGMA foreign_keys = ON` and `WAL` mode, runs `SchemaMigrator` (preserving any legacy `documents`/`history` rows), loads `AppSettings`, and `IndexService` restores persisted `terms`/`postings` into `InvertedIndex` and `Trie` (or rebuilds if needed).
+1. **Startup**: `Main` initializes `AppLogger` and `BackendAppController`. `DatabaseManager` opens `data/search.db`, enables `PRAGMA foreign_keys = ON` and `WAL` mode, runs `SchemaMigrator` (preserving any legacy `documents`/`history` rows), loads `AppSettings`, and `BackendIndexService` restores persisted `terms`/`postings` into `InvertedIndex` and `Trie` (or rebuilds if needed).
 2. **Import & Preprocessing**: `DocumentExtractor` detects file type, extracts text, computes `SHA-256` to reject duplicate content, and passes text through `TextPreprocessor` (NFKC Unicode normalization -> lowercase -> tokenization -> optional stop-word removal -> optional stemming).
 3. **Indexing**: `InvertedIndex` records `(docId, frequency, tokenPositions)` in `PostingLinkedList` nodes inside `CustomHashMap` and updates `Trie`. `IndexRepository` commits changes transactionally to SQLite.
-4. **Search & Ranking**: `SearchEngine` resolves candidates via `InvertedIndex`, `Trie`, `KMPMatcher`, `RabinKarpMatcher`, `LevenshteinDistance`, or `BooleanExpressionEvaluator`, scores via `TfIdfCalculator`, selects Top-K via `MinHeap` or sorts via `MergeSort`/`QuickSort`, generates contextual snippets, and logs execution time to `search_history`.
+4. **Search & Ranking**: `BackendSearchEngine` resolves candidates via `InvertedIndex`, `Trie`, `KMPMatcher`, `RabinKarpMatcher`, `LevenshteinDistance`, or `BooleanExpressionEvaluator`, scores via `TfIdfCalculator`, selects Top-K via `MinHeap` or sorts via `MergeSort`/`QuickSort`, generates contextual snippets, and logs execution time to `search_history`.
 
 ## 7. User Manual
 - **Import Documents**: Go to **Document Library** (or press `Ctrl+O`), click **Upload Files** / **Import Folder**, drag-and-drop files onto the window, or click **Load Samples** to import the 60 bundled educational documents.

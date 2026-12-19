@@ -2,7 +2,7 @@ package com.textsearch.services;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.textsearch.ai.AIProvider;
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.utils.HashUtils;
 import java.net.http.*;
 import java.nio.file.*;
@@ -28,8 +28,8 @@ class PdfCitationPreviewTest {
             document.save(pdf.toFile());
         }
         String hash = HashUtils.sha256(pdf);
-        try (var app = new AppController(folder.resolve("index.db"));
-             var browser = new BrowserInterface(app, () -> new AIProvider() {
+        try (var app = new BackendAppController(folder.resolve("index.db"));
+             var browser = new BackendBrowserServer(app, () -> new AIProvider() {
                  public String embeddingModel() { return "fixture"; }
                  public List<String> models() { return List.of(); }
                  public float[] embed(String text) { return new float[]{1}; }
@@ -65,7 +65,7 @@ class PdfCitationPreviewTest {
         }
     }
 
-    private static HttpRequest post(BrowserInterface browser, String path, String body) {
+    private static HttpRequest post(BackendBrowserServer browser, String path, String body) {
         return HttpRequest.newBuilder(browser.address().resolve(path))
                 .header("X-Indexora-Token", browser.address().getFragment())
                 .POST(HttpRequest.BodyPublishers.ofString(body)).build();

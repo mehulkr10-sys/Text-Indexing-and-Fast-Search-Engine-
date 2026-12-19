@@ -2,10 +2,10 @@ package com.textsearch.ui;
 
 import com.textsearch.config.AppConfig;
 import com.textsearch.config.ThemeManager;
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.AppSettings;
 import com.textsearch.models.SearchMode;
-import com.textsearch.services.DocumentService;
+import com.textsearch.services.BackendDocumentService;
 import com.textsearch.ui.components.IconFactory;
 import com.textsearch.ui.components.SidebarNav;
 import com.textsearch.ui.components.ToastNotification;
@@ -31,27 +31,27 @@ import java.util.Map;
  * Primary application window with collapsible sidebar, 8 navigation pages,
  * keyboard shortcuts, background task progress bar, and toast notifications.
  */
-public class MainFrame extends JFrame {
-    private final AppController controller;
+public class FrontendMainWindow extends JFrame {
+    private final BackendAppController controller;
     private final SidebarNav sidebar;
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel pagesPanel = new JPanel(cardLayout);
-    private final Map<String, RefreshablePage> pageMap = new LinkedHashMap<>();
+    private final Map<String, FrontendRefreshablePage> pageMap = new LinkedHashMap<>();
 
     private final JLabel statusLabel = new JLabel("Ready");
     private final JProgressBar progressBar = new JProgressBar();
     private final JButton themeToggleBtn = new JButton();
 
-    private DashboardPage dashboardPage;
-    private SearchPage searchPage;
-    private com.textsearch.services.BrowserInterface browser;
-    private AIWorkspace aiWorkspace;
-    private WebSearchPage webSearchPage;
-    public AIWorkspace aiWorkspace() { return aiWorkspace; }
-    public WebSearchPage webSearchPage() { return webSearchPage; }
+    private FrontendDashboardPage dashboardPage;
+    private FrontendSearchPage searchPage;
+    private com.textsearch.services.BackendBrowserServer browser;
+    private FrontendNexaWorkspace aiWorkspace;
+    private FrontendWebSearchPage webSearchPage;
+    public FrontendNexaWorkspace aiWorkspace() { return aiWorkspace; }
+    public FrontendWebSearchPage webSearchPage() { return webSearchPage; }
     private String currentPageKey = "Dashboard";
 
-    public MainFrame(AppController controller) {
+    public FrontendMainWindow(BackendAppController controller) {
         super(AppConfig.APP_NAME + " — " + AppConfig.APP_SUBTITLE);
         this.controller = controller;
 
@@ -96,7 +96,7 @@ public class MainFrame extends JFrame {
                 try {
                     controller.close();
                 } catch (Exception ex) {
-                    AppLogger.error(MainFrame.class, "Error closing controller", ex);
+                    AppLogger.error(FrontendMainWindow.class, "Error closing controller", ex);
                 }
                 dispose();
                 System.exit(0);
@@ -112,10 +112,10 @@ public class MainFrame extends JFrame {
             return;
         }
         setBusy(true, "Indexing built-in sample documents (first launch)...");
-        new SwingWorker<DocumentService.ImportReport, Void>() {
+        new SwingWorker<BackendDocumentService.ImportReport, Void>() {
             @Override
-            protected DocumentService.ImportReport doInBackground() {
-                DocumentService.ImportReport report = controller.getDocumentService()
+            protected BackendDocumentService.ImportReport doInBackground() {
+                BackendDocumentService.ImportReport report = controller.getDocumentService()
                         .importPaths(List.of(AppConfig.SAMPLES_DIR), true);
                 controller.markSampleCorpusInitialized();
                 return report;
@@ -125,31 +125,31 @@ public class MainFrame extends JFrame {
             protected void done() {
                 setBusy(false, "Ready");
                 try {
-                    DocumentService.ImportReport r = get();
+                    BackendDocumentService.ImportReport r = get();
                     controller.notifyDataChanged();
                     if (r.importedCount() > 0) {
-                        ToastNotification.show(MainFrame.this,
+                        ToastNotification.show(FrontendMainWindow.this,
                                 "Indexed " + r.importedCount() + " built-in sample documents.",
                                 ToastNotification.Level.SUCCESS);
                     }
                 } catch (Exception ex) {
-                    AppLogger.error(MainFrame.class, "First-launch sample indexing failed", ex);
+                    AppLogger.error(FrontendMainWindow.class, "First-launch sample indexing failed", ex);
                 }
             }
         }.execute();
     }
 
     private void initPages() {
-        dashboardPage = new DashboardPage(controller, this);
-        searchPage = new SearchPage(controller, this);
-        DocumentLibraryPage libraryPage = new DocumentLibraryPage(controller, this);
-        IndexManagerPage indexPage = new IndexManagerPage(controller, this);
-        SearchHistoryPage historyPage = new SearchHistoryPage(controller, this);
-        PerformanceAnalyticsPage analyticsPage = new PerformanceAnalyticsPage(controller, this);
-        aiWorkspace = new AIWorkspace(controller);
-        webSearchPage = new WebSearchPage(controller);
-        SettingsPage settingsPage = new SettingsPage(controller, this);
-        AboutPage aboutPage = new AboutPage();
+        dashboardPage = new FrontendDashboardPage(controller, this);
+        searchPage = new FrontendSearchPage(controller, this);
+        FrontendDocumentLibraryPage libraryPage = new FrontendDocumentLibraryPage(controller, this);
+        FrontendIndexManagerPage indexPage = new FrontendIndexManagerPage(controller, this);
+        FrontendSearchHistoryPage historyPage = new FrontendSearchHistoryPage(controller, this);
+        FrontendPerformanceAnalyticsPage analyticsPage = new FrontendPerformanceAnalyticsPage(controller, this);
+        aiWorkspace = new FrontendNexaWorkspace(controller);
+        webSearchPage = new FrontendWebSearchPage(controller);
+        FrontendSettingsPage settingsPage = new FrontendSettingsPage(controller, this);
+        FrontendAboutPage aboutPage = new FrontendAboutPage();
 
         registerPage("Dashboard", dashboardPage);
         registerPage("Search", searchPage);
@@ -160,13 +160,13 @@ public class MainFrame extends JFrame {
         registerPage("Settings", settingsPage);
         registerPage("About", aboutPage);
         registerPage("AI", aiWorkspace);
-        registerPage("Graph", new KnowledgeGraphPage(controller));
+        registerPage("Graph", new FrontendKnowledgeGraphPage(controller));
         registerPage("Web", webSearchPage);
     }
 
     private void registerPage(String key, JPanel panel) {
         pagesPanel.add(panel, key);
-        if (panel instanceof RefreshablePage rp) {
+        if (panel instanceof FrontendRefreshablePage rp) {
             pageMap.put(key, rp);
         }
     }
@@ -193,7 +193,7 @@ public class MainFrame extends JFrame {
         JButton localBrowser = new JButton("Local browser");
         localBrowser.addActionListener(e -> {
             try {
-                if (browser == null) browser = new com.textsearch.services.BrowserInterface(controller);
+                if (browser == null) browser = new com.textsearch.services.BackendBrowserServer(controller);
                 Desktop.getDesktop().browse(browser.address());
             } catch (Exception ex) {
                 ToastNotification.show(this, ex.getMessage(), ToastNotification.Level.ERROR);
@@ -253,7 +253,7 @@ public class MainFrame extends JFrame {
     }
 
     public void refreshCurrentPage() {
-        RefreshablePage page = pageMap.get(currentPageKey);
+        FrontendRefreshablePage page = pageMap.get(currentPageKey);
         if (page != null) {
             page.refreshData();
         }
@@ -303,9 +303,9 @@ public class MainFrame extends JFrame {
 
     public void importPathsInBackground(List<Path> paths) {
         setBusy(true, "Importing and indexing documents...");
-        new SwingWorker<DocumentService.ImportReport, Void>() {
+        new SwingWorker<BackendDocumentService.ImportReport, Void>() {
             @Override
-            protected DocumentService.ImportReport doInBackground() {
+            protected BackendDocumentService.ImportReport doInBackground() {
                 return controller.getDocumentService().importPaths(paths, controller.getSettings().autoIndexOnImport());
             }
 
@@ -313,11 +313,11 @@ public class MainFrame extends JFrame {
             protected void done() {
                 setBusy(false, "Ready");
                 try {
-                    DocumentService.ImportReport r = get();
+                    BackendDocumentService.ImportReport r = get();
                     controller.notifyDataChanged();
                     String summary = String.format("Imported %d | Duplicates skipped %d | Errors %d",
                             r.importedCount(), r.duplicateCount(), r.failedCount());
-                    ToastNotification.show(MainFrame.this, summary,
+                    ToastNotification.show(FrontendMainWindow.this, summary,
                             r.failedCount() > 0 ? ToastNotification.Level.WARNING : ToastNotification.Level.SUCCESS);
 
                     if (!r.errors().isEmpty() || !r.duplicateNames().isEmpty()) {
@@ -331,11 +331,11 @@ public class MainFrame extends JFrame {
                             msg.append("Errors:\n")
                                     .append(String.join("\n", r.errors().stream().limit(10).toList()));
                         }
-                        JOptionPane.showMessageDialog(MainFrame.this, msg.toString().trim(),
+                        JOptionPane.showMessageDialog(FrontendMainWindow.this, msg.toString().trim(),
                                 "Import Summary", JOptionPane.INFORMATION_MESSAGE);
                     }
                 } catch (Exception ex) {
-                    ToastNotification.show(MainFrame.this, "Import error: " + ex.getMessage(), ToastNotification.Level.ERROR);
+                    ToastNotification.show(FrontendMainWindow.this, "Import error: " + ex.getMessage(), ToastNotification.Level.ERROR);
                 }
             }
         }.execute();
@@ -356,9 +356,9 @@ public class MainFrame extends JFrame {
                 try {
                     get();
                     controller.notifyDataChanged();
-                    ToastNotification.show(MainFrame.this, "Index rebuilt successfully.", ToastNotification.Level.SUCCESS);
+                    ToastNotification.show(FrontendMainWindow.this, "Index rebuilt successfully.", ToastNotification.Level.SUCCESS);
                 } catch (Exception ex) {
-                    ToastNotification.show(MainFrame.this, "Rebuild failed: " + ex.getMessage(), ToastNotification.Level.ERROR);
+                    ToastNotification.show(FrontendMainWindow.this, "Rebuild failed: " + ex.getMessage(), ToastNotification.Level.ERROR);
                 }
             }
         }.execute();

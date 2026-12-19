@@ -2,8 +2,8 @@ package com.textsearch;
 
 import com.textsearch.config.AppConfig;
 import com.textsearch.config.ThemeManager;
-import com.textsearch.controllers.AppController;
-import com.textsearch.ui.MainFrame;
+import com.textsearch.controllers.BackendAppController;
+import com.textsearch.ui.FrontendMainWindow;
 import com.textsearch.utils.AppLogger;
 
 import javax.swing.*;
@@ -19,12 +19,12 @@ public final class Main {
         boolean smokeTest = args.length == 1 && "--smoke-test".equals(args[0]);
         AppLogger.init(AppConfig.LOG_FILE_PATH);
         try {
-            AppController controller = new AppController();
+            BackendAppController controller = new BackendAppController();
             ThemeManager.applyTheme(controller.getSettings().darkTheme(), controller.getSettings().fontSize());
 
             SwingUtilities.invokeLater(() -> {
                 try {
-                    MainFrame frame = new MainFrame(controller);
+                    FrontendMainWindow frame = new FrontendMainWindow(controller);
                     if (smokeTest) {
                         for (String page : java.util.List.of("Search", "AI", "Study", "Graph", "Web", "Settings")) frame.navigateTo(page);
                         frame.dispose();

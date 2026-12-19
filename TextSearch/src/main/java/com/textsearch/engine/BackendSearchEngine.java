@@ -10,16 +10,16 @@ import java.util.*;
  * Levenshtein fuzzy matcher, Stack-based Boolean evaluator, TF-IDF scorer,
  * MinHeap Top-K selector, Merge Sort, and Quick Sort.
  */
-public class SearchEngine {
+public class BackendSearchEngine {
     private final InvertedIndex index = new InvertedIndex();
     private final Trie trie = new Trie();
     private final TextPreprocessor preprocessor;
 
-    public SearchEngine() {
+    public BackendSearchEngine() {
         this(new TextPreprocessor());
     }
 
-    public SearchEngine(TextPreprocessor preprocessor) {
+    public BackendSearchEngine(TextPreprocessor preprocessor) {
         this.preprocessor = preprocessor;
     }
 

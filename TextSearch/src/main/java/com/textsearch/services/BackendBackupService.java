@@ -13,11 +13,11 @@ import java.time.format.DateTimeFormatter;
 /**
  * Manages SQLite database backups and restores.
  */
-public class BackupService {
+public class BackendBackupService {
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
     private final DatabaseManager db;
 
-    public BackupService(DatabaseManager db) {
+    public BackendBackupService(DatabaseManager db) {
         this.db = db;
     }
 

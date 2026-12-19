@@ -6,8 +6,8 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.util.concurrent.TimeUnit;
 
-public final class OcrService {
-    private OcrService() {}
+public final class BackendOcrService {
+    private BackendOcrService() {}
     public static String read(Path image) throws IOException {
         try(var input=ImageIO.createImageInputStream(image.toFile())) {
             var readers=ImageIO.getImageReaders(input);

@@ -3,7 +3,7 @@ package com.textsearch.controllers;
 import com.textsearch.config.AppConfig;
 import com.textsearch.config.ThemeManager;
 import com.textsearch.database.DatabaseManager;
-import com.textsearch.engine.SearchEngine;
+import com.textsearch.engine.BackendSearchEngine;
 import com.textsearch.models.AppSettings;
 import com.textsearch.repositories.*;
 import com.textsearch.services.*;
@@ -15,10 +15,10 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Central MVC application controller wiring Database, Repositories, SearchEngine, and Services,
+ * Central MVC application controller wiring Database, Repositories, BackendSearchEngine, and Services,
  * and broadcasting state change notifications to registered UI views.
  */
-public class AppController implements AutoCloseable {
+public class BackendAppController implements AutoCloseable {
     public interface DataChangeListener {
         void onDataChanged();
     }
@@ -30,22 +30,22 @@ public class AppController implements AutoCloseable {
     private final SettingsRepository settingsRepository;
     private final AnalyticsRepository analyticsRepository;
 
-    private final SearchEngine searchEngine;
-    private final DocumentService documentService;
-    private final IndexService indexService;
-    private final SearchService searchService;
-    private final BenchmarkService benchmarkService;
-    private final BackupService backupService;
+    private final BackendSearchEngine searchEngine;
+    private final BackendDocumentService documentService;
+    private final BackendIndexService indexService;
+    private final BackendSearchService searchService;
+    private final BackendBenchmarkService benchmarkService;
+    private final BackendBackupService backupService;
     private final FolderMonitor folderMonitor;
 
     private AppSettings currentSettings;
     private final List<DataChangeListener> listeners = new CopyOnWriteArrayList<>();
 
-    public AppController() throws SQLException, IOException {
+    public BackendAppController() throws SQLException, IOException {
         this(AppConfig.DEFAULT_DB_PATH);
     }
 
-    public AppController(Path dbPath) throws SQLException, IOException {
+    public BackendAppController(Path dbPath) throws SQLException, IOException {
         this.databaseManager = new DatabaseManager(dbPath);
         this.documentRepository = new DocumentRepository(databaseManager);
         this.indexRepository = new IndexRepository(databaseManager);
@@ -54,15 +54,15 @@ public class AppController implements AutoCloseable {
         this.analyticsRepository = new AnalyticsRepository(databaseManager);
 
         this.currentSettings = settingsRepository.load();
-        this.searchEngine = new SearchEngine();
+        this.searchEngine = new BackendSearchEngine();
         this.searchEngine.getPreprocessor().setRemoveStopWords(currentSettings.removeStopWords());
         this.searchEngine.getPreprocessor().setEnableStemming(currentSettings.enableStemming());
 
-        this.documentService = new DocumentService(documentRepository, indexRepository, analyticsRepository, searchEngine);
-        this.indexService = new IndexService(databaseManager, documentRepository, indexRepository, analyticsRepository, searchEngine);
-        this.searchService = new SearchService(searchEngine, searchHistoryRepository);
-        this.benchmarkService = new BenchmarkService(searchEngine);
-        this.backupService = new BackupService(databaseManager);
+        this.documentService = new BackendDocumentService(documentRepository, indexRepository, analyticsRepository, searchEngine);
+        this.indexService = new BackendIndexService(databaseManager, documentRepository, indexRepository, analyticsRepository, searchEngine);
+        this.searchService = new BackendSearchService(searchEngine, searchHistoryRepository);
+        this.benchmarkService = new BackendBenchmarkService(searchEngine);
+        this.backupService = new BackendBackupService(databaseManager);
 
         this.indexService.initializeOnStartup();
         this.folderMonitor = new FolderMonitor(databaseManager, documentService, this::notifyDataChanged);
@@ -126,27 +126,27 @@ public class AppController implements AutoCloseable {
         return databaseManager;
     }
 
-    public SearchEngine getSearchEngine() {
+    public BackendSearchEngine getSearchEngine() {
         return searchEngine;
     }
 
-    public DocumentService getDocumentService() {
+    public BackendDocumentService getDocumentService() {
         return documentService;
     }
 
-    public IndexService getIndexService() {
+    public BackendIndexService getIndexService() {
         return indexService;
     }
 
-    public SearchService getSearchService() {
+    public BackendSearchService getSearchService() {
         return searchService;
     }
 
-    public BenchmarkService getBenchmarkService() {
+    public BackendBenchmarkService getBenchmarkService() {
         return benchmarkService;
     }
 
-    public BackupService getBackupService() {
+    public BackendBackupService getBackupService() {
         return backupService;
     }
 

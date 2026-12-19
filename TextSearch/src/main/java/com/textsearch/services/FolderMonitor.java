@@ -12,7 +12,7 @@ import java.util.concurrent.*;
 public final class FolderMonitor implements AutoCloseable {
     private record Stamp(long modified, long size) {}
     private final DatabaseManager db;
-    private final DocumentService documents;
+    private final BackendDocumentService documents;
     private final Runnable changed;
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(task -> {
         Thread t = new Thread(task, "indexora-folder-monitor");
@@ -29,7 +29,7 @@ public final class FolderMonitor implements AutoCloseable {
     private volatile String status = "Idle";
     public String status() { return status; }
 
-    public FolderMonitor(DatabaseManager db, DocumentService documents, Runnable changed) throws IOException, SQLException {
+    public FolderMonitor(DatabaseManager db, BackendDocumentService documents, Runnable changed) throws IOException, SQLException {
         this.db = db;
         this.documents = documents;
         this.changed = changed;

@@ -1,11 +1,11 @@
 package com.textsearch.ui.pages;
 
 import com.textsearch.config.ThemeManager;
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.SearchHistoryEntry;
 import com.textsearch.models.SearchMode;
-import com.textsearch.services.ExportService;
-import com.textsearch.ui.MainFrame;
+import com.textsearch.services.BackendExportService;
+import com.textsearch.ui.FrontendMainWindow;
 import com.textsearch.ui.components.EmptyStatePanel;
 import com.textsearch.ui.components.IconFactory;
 import com.textsearch.ui.components.RoundedPanel;
@@ -26,9 +26,9 @@ import java.util.List;
 /**
  * Persistent Search History page with filtering, re-execution, deletion, and CSV export.
  */
-public class SearchHistoryPage extends JPanel implements RefreshablePage {
-    private final AppController controller;
-    private final MainFrame mainFrame;
+public class FrontendSearchHistoryPage extends JPanel implements FrontendRefreshablePage {
+    private final BackendAppController controller;
+    private final FrontendMainWindow mainFrame;
 
     private final JTextField filterField = new JTextField(20);
     private final JComboBox<String> modeFilter = new JComboBox<>();
@@ -41,7 +41,7 @@ public class SearchHistoryPage extends JPanel implements RefreshablePage {
     private final JPanel container = new JPanel(new CardLayout());
     private List<SearchHistoryEntry> entries = List.of();
 
-    public SearchHistoryPage(AppController controller, MainFrame mainFrame) {
+    public FrontendSearchHistoryPage(BackendAppController controller, FrontendMainWindow mainFrame) {
         this.controller = controller;
         this.mainFrame = mainFrame;
 
@@ -182,7 +182,7 @@ public class SearchHistoryPage extends JPanel implements RefreshablePage {
             return;
         }
         try {
-            Path path = ExportService.exportSearchHistory(entries, null);
+            Path path = BackendExportService.exportSearchHistory(entries, null);
             ToastNotification.show(mainFrame, "Exported history: " + path.getFileName(), ToastNotification.Level.SUCCESS);
         } catch (Exception ex) {
             ToastNotification.show(mainFrame, "Export failed: " + ex.getMessage(), ToastNotification.Level.ERROR);

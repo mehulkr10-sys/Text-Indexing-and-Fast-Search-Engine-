@@ -1,7 +1,7 @@
 package com.textsearch.ui.pages;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.*;
 import javax.swing.*;
 import java.awt.*;
@@ -9,9 +9,9 @@ import java.net.*;
 import java.net.http.*;
 import java.time.Duration;
 
-public final class WebSearchPage extends JPanel {
+public final class FrontendWebSearchPage extends JPanel {
     private final JPasswordField key = new JPasswordField(16);
-    public WebSearchPage(AppController app) {
+    public FrontendWebSearchPage(BackendAppController app) {
         super(new BorderLayout(8, 8));
         var query = new JTextField(24);
         var combined = new JCheckBox("Include local matches", true);

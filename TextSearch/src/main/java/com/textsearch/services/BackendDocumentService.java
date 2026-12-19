@@ -1,6 +1,6 @@
 package com.textsearch.services;
 
-import com.textsearch.engine.SearchEngine;
+import com.textsearch.engine.BackendSearchEngine;
 import com.textsearch.models.DocumentRecord;
 import com.textsearch.repositories.AnalyticsRepository;
 import com.textsearch.repositories.DocumentRepository;
@@ -19,7 +19,7 @@ import java.util.stream.Stream;
  * Manages document import (single, multi, folder), SHA-256 duplicate detection,
  * metadata updates, deletion, reindexing, and opening original files.
  */
-public class DocumentService {
+public class BackendDocumentService {
     public static final String SAMPLE_CATEGORY = "Sample Documents";
 
     public record ImportReport(
@@ -34,12 +34,12 @@ public class DocumentService {
     private final DocumentRepository documentRepo;
     private final IndexRepository indexRepo;
     private final AnalyticsRepository analyticsRepo;
-    private final SearchEngine engine;
+    private final BackendSearchEngine engine;
 
-    public DocumentService(DocumentRepository documentRepo,
+    public BackendDocumentService(DocumentRepository documentRepo,
                            IndexRepository indexRepo,
                            AnalyticsRepository analyticsRepo,
-                           SearchEngine engine) {
+                           BackendSearchEngine engine) {
         this.documentRepo = documentRepo;
         this.indexRepo = indexRepo;
         this.analyticsRepo = analyticsRepo;
@@ -99,7 +99,7 @@ public class DocumentService {
                 }
                 imported++;
             } catch (Exception ex) {
-                AppLogger.warn(DocumentService.class, "Failed importing " + path + ": " + ex.getMessage());
+                AppLogger.warn(BackendDocumentService.class, "Failed importing " + path + ": " + ex.getMessage());
                 errors.add(path.getFileName() + ": " + ex.getMessage());
             }
         }
@@ -112,7 +112,7 @@ public class DocumentService {
                         engine.getIndex().getUniqueTermCount(), ms, "SUCCESS",
                         "Imported " + imported + " document(s), skipped " + duplicates + " duplicate(s)");
             } catch (SQLException ex) {
-                AppLogger.error(DocumentService.class, "Failed persisting index after import", ex);
+                AppLogger.error(BackendDocumentService.class, "Failed persisting index after import", ex);
                 errors.add("Index persistence warning: " + ex.getMessage());
             }
         }
@@ -138,7 +138,7 @@ public class DocumentService {
                                 }
                             });
                 } catch (IOException ex) {
-                    AppLogger.warn(DocumentService.class, "Folder scan failed for " + p + ": " + ex.getMessage());
+                    AppLogger.warn(BackendDocumentService.class, "Folder scan failed for " + p + ": " + ex.getMessage());
                 }
             } else if (Files.isRegularFile(p)) {
                 Path norm = p.toAbsolutePath().normalize();

@@ -1,6 +1,6 @@
 package com.textsearch.database;
 
-import com.textsearch.engine.SearchEngine;
+import com.textsearch.engine.BackendSearchEngine;
 import com.textsearch.models.AppSettings;
 import com.textsearch.models.DocumentRecord;
 import com.textsearch.models.SearchMode;
@@ -30,7 +30,7 @@ class DatabaseAndPersistenceTest {
             SettingsRepository settingsRepo = new SettingsRepository(db);
             AnalyticsRepository analyticsRepo = new AnalyticsRepository(db);
 
-            SearchEngine engine = new SearchEngine();
+            BackendSearchEngine engine = new BackendSearchEngine();
             DocumentRecord doc1 = docRepo.upsert(new DocumentRecord(0, "doc1.txt", "/tmp/doc1.txt", "TXT", 42,
                     "hash1", 5, "CS", List.of("java", "dsa"), "Java inverted index test", null, null, null));
             DocumentRecord doc2 = docRepo.upsert(new DocumentRecord(0, "doc2.txt", "/tmp/doc2.txt", "TXT", 30,

@@ -1,6 +1,6 @@
 package com.textsearch.ai;
 
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.*;
 import com.textsearch.repositories.DocumentRepository;
 import java.io.IOException;
@@ -8,14 +8,14 @@ import java.util.*;
 
 public final class SemanticSearch {
     public record Result(long id, String name, String path, String text, int ordinal, double cosine, double rank, String reason) {}
-    private final AppController controller;
+    private final BackendAppController controller;
     private final VectorRepository vectors;
     private volatile RemoteSnapshot remote;
     private record RemoteSnapshot(QdrantIndex index, String model, int dimensions, String collection, String generation) {}
     private final Map<String,float[]> cache = Collections.synchronizedMap(new LinkedHashMap<>(32,.75f,true) {
         protected boolean removeEldestEntry(Map.Entry<String,float[]> entry) { return size() > 32; }
     });
-    public SemanticSearch(AppController controller) {
+    public SemanticSearch(BackendAppController controller) {
         this.controller = controller;
         vectors = new VectorRepository(controller.getDatabaseManager());
     }

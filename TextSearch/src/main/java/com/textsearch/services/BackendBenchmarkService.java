@@ -1,7 +1,7 @@
 package com.textsearch.services;
 
 import com.textsearch.algorithms.*;
-import com.textsearch.engine.SearchEngine;
+import com.textsearch.engine.BackendSearchEngine;
 import com.textsearch.engine.SyntheticDatasetGenerator;
 import com.textsearch.engine.TextPreprocessor;
 import com.textsearch.models.BenchmarkResult;
@@ -17,7 +17,7 @@ import java.util.function.IntSupplier;
  * 3. Prefix lookup: Trie Prefix Search vs Linear Vocabulary Scan
  * 4. Result sorting: Merge Sort vs Quick Sort
  */
-public class BenchmarkService {
+public class BackendBenchmarkService {
     public record SuiteReport(
             int documentCount,
             int uniqueTerms,
@@ -27,18 +27,18 @@ public class BenchmarkService {
     ) {
     }
 
-    private final SearchEngine activeEngine;
+    private final BackendSearchEngine activeEngine;
 
-    public BenchmarkService(SearchEngine activeEngine) {
+    public BackendBenchmarkService(BackendSearchEngine activeEngine) {
         this.activeEngine = activeEngine;
     }
 
     public SuiteReport runSuite(String keyword, String phrase, int syntheticDocCount) {
-        SearchEngine benchEngine;
+        BackendSearchEngine benchEngine;
         long buildMs;
         if (syntheticDocCount > 0) {
             List<DocumentRecord> syntheticDocs = SyntheticDatasetGenerator.generate(syntheticDocCount, 42L);
-            benchEngine = new SearchEngine(new TextPreprocessor(
+            benchEngine = new BackendSearchEngine(new TextPreprocessor(
                     activeEngine.getPreprocessor().isRemoveStopWords(),
                     activeEngine.getPreprocessor().isEnableStemming()
             ));

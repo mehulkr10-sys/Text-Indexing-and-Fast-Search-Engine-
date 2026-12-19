@@ -1,10 +1,10 @@
 package com.textsearch.ui.pages;
 
 import com.textsearch.config.ThemeManager;
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.AppSettings;
 import com.textsearch.models.SearchMode;
-import com.textsearch.ui.MainFrame;
+import com.textsearch.ui.FrontendMainWindow;
 import com.textsearch.ui.components.IconFactory;
 import com.textsearch.ui.components.RoundedPanel;
 import com.textsearch.ui.components.ToastNotification;
@@ -19,9 +19,9 @@ import java.nio.file.Path;
  * Settings page for theme switching, typography, search defaults, text pipeline configuration,
  * SQLite database backup/restore, and settings reset.
  */
-public class SettingsPage extends JPanel implements RefreshablePage {
-    private final AppController controller;
-    private final MainFrame mainFrame;
+public class FrontendSettingsPage extends JPanel implements FrontendRefreshablePage {
+    private final BackendAppController controller;
+    private final FrontendMainWindow mainFrame;
 
     private final JCheckBox darkThemeCheck = new JCheckBox("Enable Dark Mode (FlatLaf Dark)");
     private final JSpinner fontSizeSpinner = new JSpinner(new SpinnerNumberModel(14, 11, 22, 1));
@@ -31,7 +31,7 @@ public class SettingsPage extends JPanel implements RefreshablePage {
     private final JCheckBox stemmingCheck = new JCheckBox("Enable Suffix Stemming (e.g. searching -> search)");
     private final JCheckBox autoIndexCheck = new JCheckBox("Automatically index documents on import");
 
-    public SettingsPage(AppController controller, MainFrame mainFrame) {
+    public FrontendSettingsPage(BackendAppController controller, FrontendMainWindow mainFrame) {
         this.controller = controller;
         this.mainFrame = mainFrame;
 

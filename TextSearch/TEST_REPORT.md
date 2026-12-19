@@ -31,7 +31,7 @@ mvn -o clean package "-Daether.syncContext.named.factory=noop"
 | `com.textsearch.database.DatabaseAndPersistenceTest` | 2 | 0 | 0 | 0 | 1.034 s | SQLite schema creation, `PRAGMA foreign_keys=ON`, document deletion cascade & orphan cleanup, settings/history/analytics persistence, backup & restore, legacy database migration preserving old `documents` and `history` rows |
 | `com.textsearch.engine.SearchEngineTest` | 4 | 0 | 0 | 0 | 1.895 s | All 7 search modes (`All Words`, `Any Word`, `Exact Phrase` via KMP & Rabin-Karp, `Boolean`, `Prefix`, `Fuzzy`, `Wildcard`), empty queries, malformed Boolean syntax, NFKC Unicode normalization, document removal consistency, 1,000-document synthetic collection |
 | `com.textsearch.services.DocumentServiceAndBenchmarkTest` | 1 | 0 | 0 | 0 | 6.503 s | Multi-format extraction (`TXT`, `MD`, `HTML`, PDF via PDFBox, DOCX via POI), SHA-256 duplicate rejection, empty/unsupported file handling, HTML `<script>` stripping, 100-doc benchmark suite |
-| `com.textsearch.services.SampleCorpusIntegrationTest` | 1 | 0 | 0 | 0 | 1.424 s | Full `sample_documents/` import (60 files), index integrity verification, Boolean & Exact Phrase search, CSV exports (results, history, index stats), settings persistence across `AppController` restart |
+| `com.textsearch.services.SampleCorpusIntegrationTest` | 1 | 0 | 0 | 0 | 1.424 s | Full `sample_documents/` import (60 files), index integrity verification, Boolean & Exact Phrase search, CSV exports (results, history, index stats), settings persistence across `BackendAppController` restart |
 
 ---
 

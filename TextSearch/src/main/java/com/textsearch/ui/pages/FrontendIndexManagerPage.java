@@ -2,13 +2,13 @@ package com.textsearch.ui.pages;
 
 import com.textsearch.algorithms.PostingLinkedList;
 import com.textsearch.config.ThemeManager;
-import com.textsearch.controllers.AppController;
+import com.textsearch.controllers.BackendAppController;
 import com.textsearch.models.DocumentRecord;
 import com.textsearch.models.IndexStats;
 import com.textsearch.models.IndexingLogEntry;
 import com.textsearch.models.PostingEntry;
-import com.textsearch.services.ExportService;
-import com.textsearch.ui.MainFrame;
+import com.textsearch.services.BackendExportService;
+import com.textsearch.ui.FrontendMainWindow;
 import com.textsearch.ui.components.IconFactory;
 import com.textsearch.ui.components.RoundedPanel;
 import com.textsearch.ui.components.StatCard;
@@ -29,9 +29,9 @@ import java.util.Locale;
  * Index Manager page exposing the internal InvertedIndex, PostingLinkedList nodes,
  * term frequencies, integrity checks, recovery, and indexing audit logs.
  */
-public class IndexManagerPage extends JPanel implements RefreshablePage {
-    private final AppController controller;
-    private final MainFrame mainFrame;
+public class FrontendIndexManagerPage extends JPanel implements FrontendRefreshablePage {
+    private final BackendAppController controller;
+    private final FrontendMainWindow mainFrame;
 
     private final StatCard termsCard;
     private final StatCard docsCard;
@@ -60,7 +60,7 @@ public class IndexManagerPage extends JPanel implements RefreshablePage {
 
     private List<String> allTerms = List.of();
 
-    public IndexManagerPage(AppController controller, MainFrame mainFrame) {
+    public FrontendIndexManagerPage(BackendAppController controller, FrontendMainWindow mainFrame) {
         this.controller = controller;
         this.mainFrame = mainFrame;
 
@@ -252,7 +252,7 @@ public class IndexManagerPage extends JPanel implements RefreshablePage {
 
     private void exportIndexStats() {
         try {
-            Path p = ExportService.exportIndexStats(controller.getSearchEngine().getIndex(), null);
+            Path p = BackendExportService.exportIndexStats(controller.getSearchEngine().getIndex(), null);
             ToastNotification.show(mainFrame, "Exported index stats: " + p.getFileName(), ToastNotification.Level.SUCCESS);
         } catch (Exception ex) {
             ToastNotification.show(mainFrame, "Export failed: " + ex.getMessage(), ToastNotification.Level.ERROR);

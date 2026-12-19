@@ -13,9 +13,9 @@ import java.awt.*;
  * About page documenting architecture, technology stack, DSA implementations,
  * keyboard shortcuts, and known format limitations.
  */
-public class AboutPage extends JPanel implements RefreshablePage {
+public class FrontendAboutPage extends JPanel implements FrontendRefreshablePage {
 
-    public AboutPage() {
+    public FrontendAboutPage() {
         setLayout(new BorderLayout(0, 14));
         setBorder(new EmptyBorder(20, 24, 20, 24));
         setOpaque(false);
